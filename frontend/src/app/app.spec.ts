@@ -173,6 +173,28 @@ describe('App', () => {
     expect(el.querySelector('app-temas')).not.toBeNull();
   });
 
+  it('el menú tiene la entrada "Reportes", que lleva a armar un reporte sin pedir sesión', async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
+    const enlace = Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) =>
+      a.textContent!.trim() === 'Reportes',
+    )!;
+
+    enlace.click();
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/reportes');
+    expect(el.querySelector('app-reportes')).not.toBeNull();
+  });
+
   it('el menú tiene la entrada "Mis convenios", que lleva a la búsqueda por nombre', async () => {
     await TestBed.configureTestingModule({
       imports: [App],

@@ -15,6 +15,7 @@ export class PortalPublico {
     { nombre: 'Aliados', ruta: '/aliados' },
     { nombre: 'Entidades distritales', ruta: '/entidades' },
     { nombre: 'Temas de interés', ruta: '/temas' },
+    { nombre: 'Arma tu reporte', ruta: '/reportes' },
   ];
 
   protected buscar(evento: Event, consulta: string): void {

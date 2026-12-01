@@ -26,6 +26,8 @@ GLOBO 2.0 abre esa información a la ciudadanía, empresas, instituciones y soci
 - **Reportes:**
   - Tanto ciudadanos como servidores públicos pueden armar todo tipo de reportes, de la forma más intuitiva posible.
   - El servidor público puede guardar un reporte y publicarlo en una categoría del portal, donde los ciudadanos lo consultan.
+  - **Reporte ciudadano (#12):** se agrupa por una característica (año, estado, tipo de colaboración, tipo de acción, entidad, sector, país del aliado u ODS) y se mide el número de interacciones o el valor total en pesos. Filtros: año, estado, entidad y país. Las agrupaciones y medidas se definen una sola vez en el backend. Una interacción con varias entidades o aliados cuenta en cada uno de sus grupos.
+  - **Descargas:** CSV y JSON con los mismos datos que se ven. El CSV va en UTF-8 con BOM, separado por punto y coma y con pesos enteros, para que Excel en español lo abra bien.
 - **Registro de interacciones:** el servidor elige la entidad de la lista (el usuario mock no tiene una asignada) y solo puede elegir aliados y entidades que ya existen; crear nuevos queda para después. El código es `AAAA-NNNN`, consecutivo por año.
 - **Opciones de los desplegables** (tipo de acción, tipo de colaboración, estado…): se definen una sola vez en el backend, con los valores de DESIGN.md, y el formulario las pide de ahí. El servidor valida contra la misma lista.
 - **Valores por defecto al registrar** (los más frecuentes del reporte): instrumento "Sin tipo de instrumento", formalización "NO ES NECESARIA", reembolsable "N/A" y acompañamiento de la CDRI "No". Los comentarios quedan vacíos.

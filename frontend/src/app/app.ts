@@ -30,6 +30,7 @@ export class App {
       { nombre: 'Aliados', ruta: '/aliados' },
       { nombre: 'Entidades', ruta: '/entidades' },
       { nombre: 'Temas de interés', ruta: '/temas' },
+      { nombre: 'Reportes', ruta: '/reportes' },
     ] },
     { nombre: 'Oportunidades', paginas: [
       { nombre: 'Convocatorias', ruta: '/convocatorias' },

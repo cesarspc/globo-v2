@@ -227,6 +227,18 @@ body {
 
 .lienzo-grafica { position: relative; height: 280px; }
 
+// ── Reportes ────────────────────────────────────────────────────────────────
+.intro-reporte { margin: 0 0 16px; color: var(--gris-texto); }
+
+.descargas-reporte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.resultado-reporte { max-width: 960px; }
+
 .tabla-datos {
   width: 100%;
   margin-top: 8px;

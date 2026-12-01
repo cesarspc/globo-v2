@@ -46,6 +46,11 @@ export const routes: Routes = [
     title: 'Entidades distritales · GLOBO',
   },
   {
+    path: 'reportes',
+    loadComponent: () => import('./reportes/reportes').then((m) => m.Reportes),
+    title: 'Arma tu reporte · GLOBO',
+  },
+  {
     path: 'necesidades',
     loadComponent: () => import('./necesidades/necesidades').then((m) => m.Necesidades),
     title: 'Necesidades del Distrito · GLOBO',

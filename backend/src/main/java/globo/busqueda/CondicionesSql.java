@@ -23,6 +23,15 @@ public final class CondicionesSql {
         return this;
     }
 
+    /** Agrega la condición, que usa ":parametro", si el valor llegó. La condición debe ser una constante del código. */
+    public CondicionesSql si(String condicion, String parametro, Object valor) {
+        if (valor != null) {
+            condiciones.add(condicion);
+            parametros.put(parametro, valor);
+        }
+        return this;
+    }
+
     /** Agrega una búsqueda del texto dentro de la columna, sin importar las mayúsculas, si el texto llegó. */
     public CondicionesSql contiene(String columna, String parametro, String texto) {
         if (texto != null) {

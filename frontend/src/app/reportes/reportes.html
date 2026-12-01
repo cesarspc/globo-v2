@@ -1,0 +1,102 @@
+<main class="contenido">
+  <h1 class="titulo-seccion">Arma tu reporte</h1>
+  <p class="intro-reporte">Elige cómo agrupar las interacciones y qué medir. Puedes filtrar y descargar los datos en formatos abiertos.</p>
+
+  @if (opciones(); as o) {
+    <form class="filtros" aria-label="Opciones del reporte" (submit)="$event.preventDefault()">
+      <mat-form-field>
+        <mat-label>Agrupar por</mat-label>
+        <select matNativeControl name="agrupacion" #agrupacion (change)="elegir('agrupacion', agrupacion.value)">
+          @for (opcion of o.agrupaciones; track opcion.clave) {
+            <option [value]="opcion.clave">{{ opcion.etiqueta }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Medir</mat-label>
+        <select matNativeControl name="medida" #medida (change)="elegir('medida', medida.value)">
+          @for (opcion of o.medidas; track opcion.clave) {
+            <option [value]="opcion.clave">{{ opcion.etiqueta }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Año de inicio</mat-label>
+        <select matNativeControl name="anio" #anio (change)="elegir('anio', anio.value)">
+          <option value="">Todos</option>
+          @for (opcion of o.anios; track opcion) {
+            <option [value]="opcion">{{ opcion }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Estado</mat-label>
+        <select matNativeControl name="estado" #estado (change)="elegir('estado', estado.value)">
+          <option value="">Todos</option>
+          @for (opcion of o.estados; track opcion) {
+            <option [value]="opcion">{{ opcion }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Entidad</mat-label>
+        <select matNativeControl name="entidad" #entidad (change)="elegir('entidad', entidad.value)">
+          <option value="">Todas</option>
+          @for (opcion of o.entidades; track opcion) {
+            <option [value]="opcion">{{ opcion }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>País del aliado</mat-label>
+        <select matNativeControl name="pais" #pais (change)="elegir('pais', pais.value)">
+          <option value="">Todos</option>
+          @for (opcion of o.paises; track opcion) {
+            <option [value]="opcion">{{ opcion }}</option>
+          }
+        </select>
+      </mat-form-field>
+    </form>
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">No se pudo armar el reporte. Intenta recargar la página.</p>
+  } @else if (reporte(); as r) {
+    <div class="descargas-reporte">
+      <a class="boton-portal" [href]="descargaCsv()" download>Descargar CSV</a>
+      <a class="boton-portal" [href]="descargaJson()" download>Descargar JSON</a>
+    </div>
+    @if (r.filas.length === 0) {
+      <p class="sin-resultados" role="status">No hay interacciones con estos filtros.</p>
+    }
+  } @else {
+    <p role="status">Armando el reporte…</p>
+  }
+
+  <section class="grafica resultado-reporte" [hidden]="!grafica()" aria-live="polite">
+    @if (grafica(); as g) {
+      <h2 class="titulo-grafica">{{ g.titulo }}</h2>
+    }
+    <div class="lienzo-grafica" [style.height.px]="altoGrafica()">
+      <canvas #lienzo role="img" [attr.aria-label]="(grafica()?.titulo ?? '') + '. Las cifras están en la tabla.'"></canvas>
+    </div>
+    @if (reporte(); as r) {
+      <table class="tabla-datos">
+        <thead>
+          <tr>
+            <th scope="col">{{ r.agrupacion }}</th>
+            <th scope="col">{{ r.medida }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (fila of r.filas; track fila.grupo) {
+            <tr>
+              <td>{{ fila.grupo }}</td>
+              <td>{{ formatear(fila.valor) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</main>

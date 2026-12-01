@@ -8,6 +8,8 @@ export interface Grafica {
   valores: number[];
   /** Un color por categoría. */
   colores: string[];
+  /** Qué miden los valores; por defecto, interacciones. */
+  serie?: string;
 }
 
 /**
@@ -30,7 +32,7 @@ export class DibujanteDeGraficas {
         type: rosca ? 'doughnut' : 'bar',
         data: {
           labels: grafica.etiquetas,
-          datasets: [{ label: 'Interacciones', data: grafica.valores, backgroundColor: grafica.colores }],
+          datasets: [{ label: grafica.serie ?? 'Interacciones', data: grafica.valores, backgroundColor: grafica.colores }],
         },
         options: {
           responsive: true,
