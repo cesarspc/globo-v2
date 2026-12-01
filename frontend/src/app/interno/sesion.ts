@@ -26,6 +26,10 @@ export class Sesion {
     );
   }
 
+  token(): string | null {
+    return sessionStorage.getItem(CLAVE_TOKEN);
+  }
+
   cerrar(): void {
     sessionStorage.removeItem(CLAVE_TOKEN);
     sessionStorage.removeItem(CLAVE_NOMBRE);

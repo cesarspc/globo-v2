@@ -52,6 +52,8 @@ public class Interaccion {
     private String programa;
     private String ods;
     private String comentarios;
+    private String aporteNoMonetarioAliado;
+    private String aporteNoMonetarioEntidad;
 
     @ManyToMany
     @JoinTable(name = "interaccion_aliado", joinColumns = @JoinColumn(name = "interaccion_id"),

@@ -26,12 +26,12 @@
     </mat-form-field>
   </form>
 
-  @if (cargado() && aliados().length === 0) {
+  @if (cargado() && filas().length === 0) {
     <p class="sin-resultados">No se encontraron aliados</p>
   }
 
   <div class="tabla">
-    <table mat-table [dataSource]="aliados()">
+    <table mat-table [dataSource]="filas()">
       @for (columna of columnas; track columna.id) {
         <ng-container [matColumnDef]="columna.id">
           <th mat-header-cell *matHeaderCellDef>{{ columna.titulo }}</th>

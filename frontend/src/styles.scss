@@ -8,96 +8,277 @@ html {
   ));
 }
 
+// Identidad visual tomada de GLOBO 1.0 (ver DESIGN.md): naranja y rojo de Bogotá, tarjetas blancas sobre fondo claro.
+:root {
+  --naranja: #f05a28;
+  --naranja-oscuro: #d9441a;
+  --rojo: #e30613;
+  --tinta: #1f2430;
+  --gris-texto: #5b6472;
+  --gris-borde: #e6e8ec;
+  --fondo: #f4f5f8;
+  --tinta-suave: #fff4ef;
+  --radio: 14px;
+  --sombra: 0 1px 2px rgba(20, 24, 40, 0.06), 0 8px 24px rgba(20, 24, 40, 0.06);
+  --fuente-titulos: 'Varela Round', 'Nunito', 'Segoe UI', system-ui, sans-serif;
+}
+
 body {
   margin: 0;
-  background: #f5f5f5;
-  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: Roboto, 'Helvetica Neue', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
+// ── Banner ──────────────────────────────────────────────────────────────────
 .banner {
-  background: linear-gradient(90deg, #f05a28, #e30613);
+  position: relative;
+  overflow: hidden;
+  padding: 40px 32px 56px;
   color: #fff;
-  padding: 24px 32px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cg fill='%23ffffff' fill-opacity='.14'%3E%3Crect x='20' y='60' width='50' height='60'/%3E%3Crect x='80' y='30' width='40' height='90'/%3E%3Crect x='130' y='70' width='60' height='50'/%3E%3Crect x='210' y='20' width='45' height='100'/%3E%3Crect x='265' y='50' width='70' height='70'/%3E%3Crect x='350' y='10' width='38' height='110'/%3E%3Crect x='400' y='65' width='60' height='55'/%3E%3Crect x='480' y='35' width='50' height='85'/%3E%3Crect x='545' y='55' width='75' height='65'/%3E%3Crect x='640' y='15' width='42' height='105'/%3E%3Crect x='695' y='60' width='55' height='60'/%3E%3Crect x='770' y='40' width='48' height='80'/%3E%3Crect x='830' y='70' width='70' height='50'/%3E%3Crect x='920' y='25' width='44' height='95'/%3E%3Crect x='975' y='55' width='60' height='65'/%3E%3Crect x='1050' y='35' width='46' height='85'/%3E%3Crect x='1110' y='65' width='70' height='55'/%3E%3C/g%3E%3C/svg%3E")
+      bottom / 100% 120px no-repeat,
+    radial-gradient(circle at 85% 0%, rgba(255, 255, 255, 0.22), transparent 45%),
+    linear-gradient(110deg, var(--naranja) 0%, var(--naranja-oscuro) 55%, var(--rojo) 100%);
 
-  h1 { margin: 0; font-size: 2.2rem; letter-spacing: 2px; }
-  p { margin: 4px 0 0; opacity: 0.9; }
+  h1 {
+    margin: 0;
+    font-family: var(--fuente-titulos);
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    font-weight: 400;
+    letter-spacing: 0.18em;
+  }
+
+  p {
+    margin: 6px 0 0;
+    font-size: 1.05rem;
+    opacity: 0.92;
+  }
 }
 
-.contenido {
-  margin: 24px 32px;
-  padding: 16px 24px;
+// ── Menú de pestañas, justo debajo del banner ───────────────────────────────
+.menu {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  margin-top: -20px;
+  overflow-x: auto;
   background: #fff;
-  border-radius: 8px;
+  border-radius: var(--radio) var(--radio) 0 0;
+  box-shadow: 0 -2px 12px rgba(20, 24, 40, 0.08), 0 1px 0 var(--gris-borde);
+  max-width: 1400px;
+  margin-inline: auto;
+
+  a {
+    padding: 16px 20px 13px;
+    color: var(--gris-texto);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+
+    &:hover { color: var(--naranja); background: var(--tinta-suave); }
+    &.activo { color: var(--naranja); border-bottom-color: var(--naranja); }
+  }
+}
+
+// ── Contenido ───────────────────────────────────────────────────────────────
+.contenido {
+  max-width: 1400px;
+  margin: 0 auto 32px;
+  padding: 24px 28px 28px;
+  background: #fff;
+  border-radius: 0 0 var(--radio) var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.contenido-angosto {
+  max-width: 460px;
+  margin-top: 40px;
+  border-radius: var(--radio);
 }
 
 .titulo-seccion {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 1.3rem;
-  margin: 0 0 16px;
+  margin: 0 0 18px;
+  font-family: var(--fuente-titulos);
+  font-size: 1.45rem;
+  font-weight: 400;
 
   &::before {
     content: '';
-    width: 14px;
-    height: 14px;
-    background: #f05a28;
+    width: 6px;
+    height: 26px;
+    background: linear-gradient(var(--naranja), var(--rojo));
+    border-radius: 3px;
   }
-}
-
-.filtros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.tabla {
-  overflow-x: auto;
-
-  td { white-space: pre-line; vertical-align: top; padding: 8px 12px; min-width: 120px; }
-  th { white-space: nowrap; padding: 8px 12px; }
-  .mat-column-aliados, .mat-column-entidades, .mat-column-nombre,
-  .mat-column-descripcion, .mat-column-comentarios,
-  .mat-column-objetivoPdd, .mat-column-estrategiaPd, .mat-column-politicaPublica,
-  .mat-column-programa { min-width: 260px; }
 }
 
 .encabezado-seccion {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 
-  .titulo-seccion { margin: 0 0 16px; }
-  a { color: #f05a28; font-weight: 500; }
+  .titulo-seccion { margin-bottom: 18px; }
+
+  a {
+    padding: 8px 18px;
+    margin-bottom: 18px;
+    color: var(--naranja);
+    font-weight: 500;
+    text-decoration: none;
+    border: 1.5px solid var(--naranja);
+    border-radius: 999px;
+    transition: background 0.15s, color 0.15s;
+
+    &:hover { background: var(--naranja); color: #fff; }
+  }
 }
 
-.contenido-angosto { max-width: 420px; }
+// ── Filtros y buscador ──────────────────────────────────────────────────────
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px 16px 0;
+  margin-bottom: 16px;
+  background: var(--tinta-suave);
+  border-radius: var(--radio);
+}
 
+.campo-busqueda { min-width: min(100%, 340px); }
+.filtros button { align-self: center; margin-bottom: 22px; }
+
+.sin-resultados {
+  margin: 8px 0 16px;
+  padding: 16px;
+  color: var(--gris-texto);
+  text-align: center;
+  background: var(--fondo);
+  border-radius: var(--radio);
+}
+
+// ── Tabla ───────────────────────────────────────────────────────────────────
+.tabla {
+  overflow-x: auto;
+  border: 1px solid var(--gris-borde);
+  border-radius: var(--radio);
+
+  table { width: 100%; }
+
+  th {
+    padding: 12px 14px;
+    color: var(--naranja-oscuro);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: var(--tinta-suave);
+  }
+
+  td {
+    padding: 10px 14px;
+    min-width: 110px;
+    vertical-align: top;
+    white-space: pre-line;
+  }
+
+  tr[mat-row]:nth-child(even) td { background: #fafbfc; }
+  tr[mat-row]:hover td { background: var(--tinta-suave); }
+
+  .mat-column-aliados, .mat-column-entidades, .mat-column-nombre,
+  .mat-column-descripcion, .mat-column-comentarios,
+  .mat-column-objetivoPdd, .mat-column-estrategiaPd, .mat-column-politicaPublica,
+  .mat-column-programa { min-width: 260px; }
+
+  .mat-column-interacciones { text-align: right; font-variant-numeric: tabular-nums; }
+}
+
+// Chips de estado de una interacción.
+.chip {
+  display: inline-block;
+  padding: 3px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+.chip-vigente { color: #146c3b; background: #dff5e8; }
+.chip-terminado { color: #4a5160; background: #e8eaef; }
+.chip-propuesta { color: #8a5a00; background: #fff0cc; }
+.chip-rechazado { color: #a4161a; background: #fde1e1; }
+
+// ── Inicio de sesión ────────────────────────────────────────────────────────
 .formulario-sesion {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.error { color: #b3261e; margin: 0 0 8px; }
+.error {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  color: #a4161a;
+  background: #fde1e1;
+  border-radius: 10px;
+}
 
-.campo-busqueda { min-width: 320px; }
-.filtros button { align-self: center; margin-bottom: 20px; }
-.sin-resultados { color: #555; font-style: italic; }
+// ── Registro de interacciones ───────────────────────────────────────────────
+.formulario-registro {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 4px 16px;
+  align-items: start;
 
-.menu {
-  display: flex;
-  gap: 24px;
-  padding: 12px 32px;
-  background: #fff;
-  border-bottom: 1px solid #ddd;
-
-  a {
-    color: #555;
-    text-decoration: none;
-    padding-bottom: 4px;
-    border-bottom: 3px solid transparent;
-    font-weight: 500;
+  .ancho-completo { grid-column: 1 / -1; }
+  .subtitulo {
+    margin: 20px 0 4px;
+    padding-bottom: 6px;
+    font-family: var(--fuente-titulos);
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: var(--naranja-oscuro);
+    border-bottom: 1px solid var(--gris-borde);
   }
-  a.activo { color: #f05a28; border-bottom-color: #f05a28; }
+  .nota { grid-column: 1 / -1; margin: 0 0 8px; color: var(--gris-texto); font-size: 0.85rem; }
+  .casilla { display: flex; align-items: center; gap: 8px; min-height: 56px; color: var(--gris-texto); }
+}
+
+.acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+
+.error ul { margin: 0; padding-left: 18px; }
+
+.exito {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  color: #146c3b;
+  background: #dff5e8;
+  border-radius: 10px;
+}
+
+// ── Pie ─────────────────────────────────────────────────────────────────────
+.pie {
+  padding: 8px 32px 32px;
+  color: var(--gris-texto);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .banner { padding: 28px 20px 48px; }
+  .contenido { margin-inline: 0; padding: 16px; border-radius: 0; }
+  .menu { border-radius: 0; padding: 0 8px; }
 }

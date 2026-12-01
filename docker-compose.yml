@@ -28,7 +28,7 @@ services:
   frontend:
     image: node:24
     working_dir: /app
-    command: sh -c "npm install --no-audit --no-fund && npx ng serve --host 0.0.0.0 --proxy-config proxy.conf.json"
+    command: sh -c "npm install --no-audit --no-fund && npx ng serve --host 0.0.0.0 --poll 2000 --proxy-config proxy.conf.json"
     ports:
       - "4200:4200"
     volumes:

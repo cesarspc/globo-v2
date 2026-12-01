@@ -1,9 +1,9 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
+import { ListaConFiltros, unicosOrdenados } from '../compartido/lista-con-filtros';
 
 interface Aliado {
   nombre: string;
@@ -17,9 +17,7 @@ interface Aliado {
   imports: [MatTableModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   templateUrl: './lista-aliados.html',
 })
-export class ListaAliados {
-  private readonly http = inject(HttpClient);
-
+export class ListaAliados extends ListaConFiltros<Aliado> {
   protected readonly columnas = [
     { id: 'nombre', titulo: 'Nombre' },
     { id: 'pais', titulo: 'País' },
@@ -27,41 +25,17 @@ export class ListaAliados {
     { id: 'interacciones', titulo: 'Interacciones' },
   ];
   protected readonly ids = this.columnas.map((c) => c.id);
-  protected readonly aliados = signal<Aliado[]>([]);
-  protected readonly cargado = signal(false);
   protected readonly opciones = signal<Record<string, string[]>>({ pais: [], naturaleza: [] });
-  private filtros: Record<string, string> = {};
 
   constructor() {
-    this.cargar(true);
+    super('/api/aliados');
+    this.iniciar();
   }
 
-  protected buscar(evento: Event, texto: string): void {
-    evento.preventDefault();
-    this.filtrar('texto', texto.trim());
-  }
-
-  protected filtrar(filtro: string, valor: string): void {
-    if (valor) {
-      this.filtros[filtro] = valor;
-    } else {
-      delete this.filtros[filtro];
-    }
-    this.cargar(false);
-  }
-
-  private cargar(esCargaInicial: boolean): void {
-    this.cargado.set(false);
-    this.http.get<Aliado[]>('/api/aliados', { params: this.filtros }).subscribe((datos) => {
-      this.aliados.set(datos);
-      this.cargado.set(true);
-      if (esCargaInicial) {
-        const unicos = (valores: string[]) => [...new Set(valores)].sort((a, b) => a.localeCompare(b));
-        this.opciones.set({
-          pais: unicos(datos.map((a) => a.pais)),
-          naturaleza: unicos(datos.map((a) => a.naturaleza)),
-        });
-      }
+  protected calcularOpciones(datos: Aliado[]): void {
+    this.opciones.set({
+      pais: unicosOrdenados(datos.map((a) => a.pais)),
+      naturaleza: unicosOrdenados(datos.map((a) => a.naturaleza)),
     });
   }
 }

@@ -1,5 +1,8 @@
 <main class="contenido">
   <h2 class="titulo-seccion">Área interna</h2>
   <p>Bienvenido, {{ sesion.nombre() }}</p>
-  <button mat-stroked-button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+  <div class="acciones">
+    <a mat-flat-button routerLink="/interno/registrar">Registrar interacción</a>
+    <button mat-stroked-button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+  </div>
 </main>

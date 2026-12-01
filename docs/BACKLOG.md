@@ -17,7 +17,12 @@ Decisiones caras de cambiar después:
 3b. Como ciudadano o servidor público, quiero buscar por texto las interacciones, para encontrar rápido lo que me interesa y lo que ya existe antes de planear un proyecto. Requiere: #2
 3c. Como ciudadano o servidor público, quiero consultar y filtrar los aliados, para saber con quién ya trabaja el Distrito. Requiere: #2
 3d. Como ciudadano o servidor público, quiero consultar y filtrar las entidades distritales, para saber qué entidades ya trabajan en lo internacional. Requiere: #3c
-4. Como enlace de una entidad distrital, quiero registrar una nueva interacción, para que quede disponible en GLOBO para la ciudadanía y los servidores públicos. Requiere: #3
+4. Como enlace de una entidad distrital, quiero registrar una nueva interacción con sus datos básicos, para que quede disponible en GLOBO para la ciudadanía y los servidores públicos. Requiere: #3
+4b. Como enlace de una entidad distrital, quiero indicar el instrumento, la formalización, si es reembolsable, el acompañamiento de la CDRI y los comentarios al registrar una interacción, para que quede con el seguimiento que tiene en GLOBO 1.0. Requiere: #4
+4c. Como enlace de una entidad distrital, quiero registrar el aporte del aliado y la contrapartida con su moneda, su equivalente en pesos (calculado con la TRM del día) y el valor total, para que la interacción muestre cuánto se movilizó. Requiere: #4b
+4d. Como enlace de una entidad distrital, quiero alinear la interacción con el plan de desarrollo (objetivo, estrategia, política pública, programa y ODS), para que cuente para las metas de internacionalización. Requiere: #4b
+4e. Como enlace de una entidad distrital, quiero registrar hasta tres aliados y tres entidades en una interacción, para reflejar las alianzas con varios socios. Requiere: #4b
+4f. Como enlace de una entidad distrital, quiero indicar el aporte no monetario del aliado y de la entidad, escrito como texto, al registrar una interacción, para que se conozca lo que aportan además de dinero. Requiere: #4b
 5. Como ciudadano, quiero ver indicadores y gráficas de la acción internacional de Bogotá, para entender sus resultados. Requiere: #2
 6. Como ciudadano, quiero ver en un mapa con qué países se relaciona Bogotá, para entender su alcance global. Requiere: #2
 7. Como empresa, quiero conocer los temas de mayor interés para la ciudad, para identificar oportunidades de negocio que beneficien a ambas partes. Requiere: #2
@@ -33,3 +38,6 @@ Decisiones caras de cambiar después:
 17. Como servidor público, quiero publicar las soluciones que Bogotá puede aportar al mundo, para posicionar a la ciudad como referente. Requiere: #3
 
 La #17 no es prioritaria.
+
+## Pendiente por confirmar
+- **#4d, listas del plan de desarrollo:** DESIGN.md trae solo los valores más frecuentes. Hacen falta las listas completas de objetivos, estrategias, políticas, programas y ODS; si no están, se usan las del reporte.

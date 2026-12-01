@@ -1,5 +1,6 @@
 package globo.interacciones;
 
+import globo.busqueda.PatronDeBusqueda;
 import jakarta.persistence.criteria.JoinType;
 import java.time.LocalDate;
 import java.util.List;
@@ -26,16 +27,16 @@ public class InteraccionesController {
                              @RequestParam(required = false) String texto) {
         Specification<Interaccion> filtro = Specification.unrestricted();
         if (texto != null) {
-            // "%" y "_" son comodines de LIKE: se escapan para buscarlos como texto normal.
-            String patron = "%" + texto.toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            String patron = PatronDeBusqueda.contiene(texto);
+            char escape = PatronDeBusqueda.ESCAPE;
             filtro = filtro.and((i, consulta, cb) -> {
                 consulta.distinct(true);
                 return cb.or(
-                        cb.like(cb.lower(i.get("nombre")), patron, '\\'),
-                        cb.like(cb.lower(i.get("descripcion")), patron, '\\'),
-                        cb.like(cb.lower(i.get("comentarios")), patron, '\\'),
-                        cb.like(cb.lower(i.join("aliados", JoinType.LEFT).get("nombre")), patron, '\\'),
-                        cb.like(cb.lower(i.join("entidades", JoinType.LEFT).get("nombre")), patron, '\\'));
+                        cb.like(cb.lower(i.get("nombre")), patron, escape),
+                        cb.like(cb.lower(i.get("descripcion")), patron, escape),
+                        cb.like(cb.lower(i.get("comentarios")), patron, escape),
+                        cb.like(cb.lower(i.join("aliados", JoinType.LEFT).get("nombre")), patron, escape),
+                        cb.like(cb.lower(i.join("entidades", JoinType.LEFT).get("nombre")), patron, escape));
             });
         }
         if (estado != null) {

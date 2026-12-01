@@ -1,9 +1,9 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
+import { ListaConFiltros, unicosOrdenados } from '../compartido/lista-con-filtros';
 
 export interface Aliado {
   nombre: string;
@@ -28,9 +28,7 @@ export interface Interaccion {
   imports: [MatTableModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   templateUrl: './lista-interacciones.html',
 })
-export class ListaInteracciones {
-  private readonly http = inject(HttpClient);
-
+export class ListaInteracciones extends ListaConFiltros<Interaccion> {
   protected readonly columnas = [
     { id: 'codigo', titulo: 'Código' },
     { id: 'fechaRegistro', titulo: 'Fecha de registro' },
@@ -47,6 +45,8 @@ export class ListaInteracciones {
     { id: 'tipoInstrumento', titulo: 'Tipo de instrumento' },
     { id: 'aporteAliado', titulo: 'Aporte del aliado' },
     { id: 'contrapartida', titulo: 'Contrapartida de la entidad' },
+    { id: 'aporteNoMonetarioAliado', titulo: 'Aporte no monetario del aliado' },
+    { id: 'aporteNoMonetarioEntidad', titulo: 'Aporte no monetario de la entidad' },
     { id: 'valorTotal', titulo: 'Valor total (COP)' },
     { id: 'estado', titulo: 'Estado' },
     { id: 'formalizacionLegal', titulo: 'Formalización legal' },
@@ -60,8 +60,6 @@ export class ListaInteracciones {
     { id: 'comentarios', titulo: 'Comentarios' },
   ];
   protected readonly ids = this.columnas.map((c) => c.id);
-  protected readonly interacciones = signal<Interaccion[]>([]);
-  protected readonly cargado = signal(false);
 
   protected texto(columna: string, fila: Interaccion): string {
     switch (columna) {
@@ -83,6 +81,19 @@ export class ListaInteracciones {
     }
   }
 
+  protected claseDeEstado(estado: unknown): string {
+    switch (estado) {
+      case 'VIGENTE':
+        return 'chip-vigente';
+      case 'TERMINADO':
+        return 'chip-terminado';
+      case 'NO ACEPTADO':
+        return 'chip-rechazado';
+      default:
+        return 'chip-propuesta';
+    }
+  }
+
   private numero(valor: unknown): string {
     return typeof valor === 'number' ? valor.toLocaleString('es-CO') : '';
   }
@@ -96,46 +107,18 @@ export class ListaInteracciones {
   }
 
   protected readonly opciones = signal<Record<string, string[]>>({ estado: [], anio: [], entidad: [], pais: [] });
-  private filtros: Record<string, string> = {};
 
   constructor() {
-    this.cargar(true);
+    super('/api/interacciones');
+    this.iniciar();
   }
 
-  protected buscar(evento: Event, texto: string): void {
-    evento.preventDefault();
-    this.filtrar('texto', texto.trim());
-  }
-
-  protected filtrar(filtro: string, valor: string): void {
-    if (valor) {
-      this.filtros[filtro] = valor;
-    } else {
-      delete this.filtros[filtro];
-    }
-    this.cargar(false);
-  }
-
-  private cargar(esCargaInicial: boolean): void {
-    this.cargado.set(false);
-    this.http
-      .get<Interaccion[]>('/api/interacciones', { params: this.filtros })
-      .subscribe((datos) => {
-        this.interacciones.set(datos);
-        this.cargado.set(true);
-        if (esCargaInicial) {
-          this.opciones.set(this.calcularOpciones(datos));
-        }
-      });
-  }
-
-  private calcularOpciones(datos: Interaccion[]): Record<string, string[]> {
-    const unicos = (valores: string[]) => [...new Set(valores)].sort((a, b) => a.localeCompare(b));
-    return {
-      estado: unicos(datos.map((d) => String(d['estado']))),
-      anio: unicos(datos.map((d) => String(d['fechaInicio']).slice(0, 4))).reverse(),
-      entidad: unicos(datos.flatMap((d) => d.entidades.map((e) => e.nombre))),
-      pais: unicos(datos.flatMap((d) => d.aliados.map((a) => a.nacionalidad))),
-    };
+  protected calcularOpciones(datos: Interaccion[]): void {
+    this.opciones.set({
+      estado: unicosOrdenados(datos.map((d) => String(d['estado']))),
+      anio: unicosOrdenados(datos.map((d) => String(d['fechaInicio']).slice(0, 4))).reverse(),
+      entidad: unicosOrdenados(datos.flatMap((d) => d.entidades.map((e) => e.nombre))),
+      pais: unicosOrdenados(datos.flatMap((d) => d.aliados.map((a) => a.nacionalidad))),
+    });
   }
 }

@@ -1,0 +1,249 @@
+<main class="contenido">
+  <h2 class="titulo-seccion">Registrar interacción</h2>
+
+  @if (codigoRegistrado()) {
+    <p class="exito" role="status">Interacción registrada con el código {{ codigoRegistrado() }}</p>
+  }
+  @if (errores().length > 0) {
+    <div class="error" role="alert">
+      <ul>
+        @for (mensaje of errores(); track mensaje) {
+          <li>{{ mensaje }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  <form class="formulario-registro" [formGroup]="formulario" (ngSubmit)="enviar()">
+    <mat-form-field class="ancho-completo">
+      <mat-label>Nombre</mat-label>
+      <input matInput formControlName="nombre" name="nombre" maxlength="250" />
+    </mat-form-field>
+    <mat-form-field class="ancho-completo">
+      <mat-label>Descripción</mat-label>
+      <textarea matInput formControlName="descripcion" name="descripcion" rows="3" maxlength="4000"></textarea>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Tipo de acción</mat-label>
+      <select matNativeControl formControlName="tipoAccion" name="tipoAccion">
+        <option value="">Seleccione…</option>
+        @for (opcion of opciones().tiposAccion; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Tipo de colaboración</mat-label>
+      <select matNativeControl formControlName="tipoColaboracion" name="tipoColaboracion">
+        <option value="">Seleccione…</option>
+        @for (opcion of opciones().tiposColaboracion; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Estado</mat-label>
+      <select matNativeControl formControlName="estado" name="estado">
+        <option value="">Seleccione…</option>
+        @for (opcion of opciones().estados; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <label class="casilla">
+      <input type="checkbox" formControlName="esAplicacion" name="esAplicacion" />
+      Es una convocatoria (becas, cursos, laboratorios…)
+    </label>
+
+    <mat-form-field>
+      <mat-label>Fecha de inicio</mat-label>
+      <input matInput type="date" formControlName="fechaInicio" name="fechaInicio" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Fecha de finalización (opcional)</mat-label>
+      <input matInput type="date" formControlName="fechaFinalizacion" name="fechaFinalizacion" />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Aliado</mat-label>
+      <select matNativeControl formControlName="aliadoId" name="aliadoId">
+        <option value="">Seleccione…</option>
+        @for (aliado of opciones().aliados; track aliado.id) {
+          <option [value]="aliado.id">{{ aliado.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Entidad distrital</mat-label>
+      <select matNativeControl formControlName="entidadId" name="entidadId">
+        <option value="">Seleccione…</option>
+        @for (entidad of opciones().entidades; track entidad.id) {
+          <option [value]="entidad.id">{{ entidad.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Segundo aliado (opcional)</mat-label>
+      <select matNativeControl formControlName="aliadoDosId" name="aliadoDosId">
+        <option value="">Ninguno</option>
+        @for (aliado of opciones().aliados; track aliado.id) {
+          <option [value]="aliado.id">{{ aliado.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Tercer aliado (opcional)</mat-label>
+      <select matNativeControl formControlName="aliadoTresId" name="aliadoTresId">
+        <option value="">Ninguno</option>
+        @for (aliado of opciones().aliados; track aliado.id) {
+          <option [value]="aliado.id">{{ aliado.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Segunda entidad (opcional)</mat-label>
+      <select matNativeControl formControlName="entidadDosId" name="entidadDosId">
+        <option value="">Ninguno</option>
+        @for (entidad of opciones().entidades; track entidad.id) {
+          <option [value]="entidad.id">{{ entidad.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Tercera entidad (opcional)</mat-label>
+      <select matNativeControl formControlName="entidadTresId" name="entidadTresId">
+        <option value="">Ninguno</option>
+        @for (entidad of opciones().entidades; track entidad.id) {
+          <option [value]="entidad.id">{{ entidad.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+
+    <h3 class="subtitulo ancho-completo">Aporte del aliado</h3>
+    <mat-form-field>
+      <mat-label>Valor</mat-label>
+      <input matInput type="number" min="0" step="0.01" formControlName="valorAporteAliado" name="valorAporteAliado" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Moneda</mat-label>
+      <select matNativeControl formControlName="monedaAporteAliado" name="monedaAporteAliado">
+        <option value="">Seleccione…</option>
+        @for (moneda of opciones().monedas; track moneda) {
+          <option [value]="moneda">{{ moneda }}</option>
+        }
+      </select>
+    </mat-form-field>
+    @if (convierteConTrm(formulario.controls.monedaAporteAliado.value)) {
+      <p class="nota">El equivalente en pesos se calcula con la TRM de hoy.</p>
+    }
+
+    <h3 class="subtitulo ancho-completo">Contrapartida de la entidad</h3>
+    <mat-form-field>
+      <mat-label>Valor</mat-label>
+      <input matInput type="number" min="0" step="0.01" formControlName="valorContrapartida" name="valorContrapartida" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Moneda</mat-label>
+      <select matNativeControl formControlName="monedaContrapartida" name="monedaContrapartida">
+        <option value="">Seleccione…</option>
+        @for (moneda of opciones().monedas; track moneda) {
+          <option [value]="moneda">{{ moneda }}</option>
+        }
+      </select>
+    </mat-form-field>
+    @if (convierteConTrm(formulario.controls.monedaContrapartida.value)) {
+      <p class="nota">El equivalente en pesos se calcula con la TRM de hoy.</p>
+    }
+
+    <h3 class="subtitulo ancho-completo">Aportes no monetarios</h3>
+    <mat-form-field class="ancho-completo">
+      <mat-label>Aporte no monetario del aliado (opcional)</mat-label>
+      <textarea matInput formControlName="aporteNoMonetarioAliado" name="aporteNoMonetarioAliado" rows="3" maxlength="4000"></textarea>
+    </mat-form-field>
+    <mat-form-field class="ancho-completo">
+      <mat-label>Aporte no monetario de la entidad (opcional)</mat-label>
+      <textarea matInput formControlName="aporteNoMonetarioEntidad" name="aporteNoMonetarioEntidad" rows="3" maxlength="4000"></textarea>
+    </mat-form-field>
+
+    <h3 class="subtitulo ancho-completo">Instrumento y seguimiento</h3>
+    <mat-form-field>
+      <mat-label>Tipo de instrumento</mat-label>
+      <select matNativeControl formControlName="tipoInstrumento" name="tipoInstrumento">
+        @for (opcion of opciones().tiposInstrumento; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Formalización legal</mat-label>
+      <select matNativeControl formControlName="formalizacionLegal" name="formalizacionLegal">
+        @for (opcion of opciones().formalizaciones; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Reembolsable</mat-label>
+      <select matNativeControl formControlName="reembolsable" name="reembolsable">
+        @for (opcion of opciones().reembolsables; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <label class="casilla">
+      <input type="checkbox" formControlName="acompanamientoCdri" name="acompanamientoCdri" />
+      Cuenta con el acompañamiento de la CDRI
+    </label>
+    <mat-form-field class="ancho-completo">
+      <mat-label>Comentarios</mat-label>
+      <textarea matInput formControlName="comentarios" name="comentarios" rows="4" maxlength="4000"></textarea>
+    </mat-form-field>
+
+    <h3 class="subtitulo ancho-completo">Plan de desarrollo</h3>
+    <mat-form-field class="ancho-completo">
+      <mat-label>Objetivo</mat-label>
+      <select matNativeControl formControlName="objetivoPdd" name="objetivoPdd">
+        @for (objetivo of opciones().objetivos; track objetivo.nombre) {
+          <option [value]="objetivo.nombre">{{ objetivo.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field class="ancho-completo">
+      <mat-label>Estrategia</mat-label>
+      <select matNativeControl formControlName="estrategiaPd" name="estrategiaPd">
+        @for (opcion of estrategiasDe(formulario.controls.objetivoPdd.value); track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field class="ancho-completo">
+      <mat-label>Política pública</mat-label>
+      <select matNativeControl formControlName="politicaPublica" name="politicaPublica">
+        @for (opcion of opciones().politicas; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field class="ancho-completo">
+      <mat-label>Programa</mat-label>
+      <select matNativeControl formControlName="programa" name="programa">
+        @for (opcion of opciones().programas; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field class="ancho-completo">
+      <mat-label>ODS</mat-label>
+      <select matNativeControl formControlName="ods" name="ods">
+        @for (opcion of opciones().ods; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+
+    <div class="acciones ancho-completo">
+      <button mat-flat-button type="submit">Registrar</button>
+    </div>
+  </form>
+</main>

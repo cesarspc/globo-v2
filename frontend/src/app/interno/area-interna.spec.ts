@@ -103,4 +103,45 @@ describe('Área interna', () => {
     await RouterTestingHarness.create('/interno');
     expect(router.url).toBe('/login');
   });
+
+  it('el área interna ofrece "Registrar interacción", que lleva al formulario', async () => {
+    const harness = await RouterTestingHarness.create('/login');
+    enviarFormulario(harness, 'servidor.demo', 'globo2026');
+    http.expectOne({ method: 'POST', url: '/api/sesion' }).flush({ token: 'token-de-prueba', nombre: 'Servidor Demo' });
+    await harness.fixture.whenStable();
+
+    const enlaces = Array.from(harness.routeNativeElement!.querySelectorAll('a'));
+    enlaces.find((a) => a.textContent!.includes('Registrar interacción'))!.click();
+    await harness.fixture.whenStable();
+
+    expect(router.url).toBe('/interno/registrar');
+    http
+      .expectOne('/api/interno/opciones-interaccion')
+      .flush({
+        tiposAccion: [],
+        tiposColaboracion: [],
+        estados: [],
+        tiposInstrumento: [],
+        formalizaciones: [],
+        reembolsables: [],
+        monedas: [],
+        monedaLocal: '',
+        objetivos: [],
+        politicas: [],
+        programas: [],
+        ods: [],
+        planPorDefecto: { objetivoPdd: '', estrategiaPd: '', politicaPublica: '', programa: '', ods: '' },
+        porDefecto: { tipoInstrumento: '', formalizacionLegal: '', reembolsable: '' },
+        aliados: [],
+        entidades: [],
+      });
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.querySelector('form')).not.toBeNull();
+  });
+
+  it('sin sesión, abrir el formulario lleva a iniciar sesión', async () => {
+    await RouterTestingHarness.create('/interno/registrar');
+
+    expect(router.url).toBe('/login');
+  });
 });

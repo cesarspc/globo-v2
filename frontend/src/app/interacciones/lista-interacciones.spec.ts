@@ -38,6 +38,8 @@ describe('ListaInteracciones', () => {
       'Tipo de instrumento',
       'Aporte del aliado',
       'Contrapartida de la entidad',
+      'Aporte no monetario del aliado',
+      'Aporte no monetario de la entidad',
       'Valor total (COP)',
       'Estado',
       'Formalización legal',
@@ -255,5 +257,28 @@ describe('ListaInteracciones', () => {
     http.expectOne((r) => r.params.get('texto') === 'otro-texto').flush([interaccionDe('2026-0002')]);
     await fixture.whenStable();
     expect(mensaje()).toBeNull(); // hay resultados otra vez
+  });
+
+  it('muestra el aporte no monetario del aliado y de la entidad en cada fila', async () => {
+    const conAportes = {
+      codigo: '2026-0100',
+      aliados: [],
+      entidades: [],
+      aporteNoMonetarioAliado: 'Asistencia técnica de dos expertos',
+      aporteNoMonetarioEntidad: 'Espacio y logística para el evento',
+    };
+    const sinAportes = { codigo: '2026-0101', aliados: [], entidades: [], aporteNoMonetarioAliado: null };
+
+    const fixture = TestBed.createComponent(ListaInteracciones);
+    http.expectOne('/api/interacciones').flush([conAportes, sinAportes]);
+    await fixture.whenStable();
+
+    const filas = fixture.nativeElement.querySelectorAll('tr[mat-row]');
+    const celda = (fila: number, columna: string) =>
+      filas[fila].querySelector(`.mat-column-${columna}`).textContent.trim();
+    expect(celda(0, 'aporteNoMonetarioAliado')).toBe('Asistencia técnica de dos expertos');
+    expect(celda(0, 'aporteNoMonetarioEntidad')).toBe('Espacio y logística para el evento');
+    expect(celda(1, 'aporteNoMonetarioAliado')).toBe('');
+    expect(celda(1, 'aporteNoMonetarioEntidad')).toBe('');
   });
 });
