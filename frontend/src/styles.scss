@@ -221,6 +221,97 @@ body {
 .chip-propuesta { color: #8a5a00; background: #fff0cc; }
 .chip-rechazado { color: #a4161a; background: #fde1e1; }
 
+// ── Resumen: tarjetas de indicadores, con los colores de las tarjetas de GLOBO 1.0 ──────────────────────────
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px 20px;
+  color: #fff;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+
+  &:nth-child(1) { background: linear-gradient(135deg, #f05a28, #d9441a); }
+  &:nth-child(2) { background: linear-gradient(135deg, #2fa763, #1f8a4d); }
+  &:nth-child(3) { background: linear-gradient(135deg, #f5a623, #e08a00); }
+  &:nth-child(4) { background: linear-gradient(135deg, #1fa2b8, #14788a); }
+  &:nth-child(5) { background: linear-gradient(135deg, #6c7a89, #4f5b68); }
+}
+
+.tarjeta-valor {
+  font-family: var(--fuente-titulos);
+  font-size: 2.3rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tarjeta-titulo { font-size: 0.95rem; opacity: 0.95; }
+
+// ── Mapa de países ───────────────────────────────────────────────────────────────────────────────────────────
+.mapa {
+  height: 480px;
+  margin-bottom: 12px;
+  border: 1px solid var(--gris-borde);
+  border-radius: var(--radio);
+  // Leaflet usa capas con z-index altos: el mapa no debe quedar por encima del menú pegajoso.
+  position: relative;
+  z-index: 0;
+}
+
+.nota-mapa, .creditos-mapa { margin: 0 0 16px; color: var(--gris-texto); font-size: 0.85rem; }
+
+.mapa-subtitulo {
+  margin: 20px 0 10px;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: var(--naranja-oscuro);
+}
+
+// ── Gráficas del resumen ─────────────────────────────────────────────────────────────────────────────────────
+.graficas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.grafica {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--gris-borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+
+  summary { margin-top: 10px; cursor: pointer; color: var(--naranja-oscuro); font-size: 0.9rem; }
+}
+
+.titulo-grafica {
+  margin: 0 0 10px;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: var(--naranja-oscuro);
+}
+
+.lienzo-grafica { position: relative; height: 280px; }
+
+.tabla-datos {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 0.88rem;
+  border-collapse: collapse;
+
+  th, td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--gris-borde); }
+  td:last-child, th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+}
+
 // ── Inicio de sesión ────────────────────────────────────────────────────────
 .formulario-sesion {
   display: flex;
@@ -282,3 +373,16 @@ body {
   .contenido { margin-inline: 0; padding: 16px; border-radius: 0; }
   .menu { border-radius: 0; padding: 0 8px; }
 }
+
+// ── Temas de interés ─────────────────────────────────────────────────────────────────────────────────────────
+.enlace-tema {
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--naranja-oscuro);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.tabla-temas td:not(:first-child), .tabla-temas th:not(:first-child) { text-align: right; }

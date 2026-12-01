@@ -1,0 +1,38 @@
+<main class="contenido">
+  <h2 class="titulo-seccion">Mapa de países aliados</h2>
+  <div
+    #mapa
+    class="mapa"
+    role="img"
+    aria-label="Mapa mundial con un círculo en cada país con el que Bogotá tiene interacciones; las cifras están en la tabla de abajo"
+  ></div>
+  @if (nota()) {
+    <p class="nota-mapa">{{ nota() }}</p>
+  }
+
+  <h3 class="mapa-subtitulo">Interacciones y aliados por país</h3>
+  <div class="tabla">
+    <table class="tabla-paises">
+      <thead>
+        <tr>
+          <th>País</th>
+          <th>Interacciones</th>
+          <th>Aliados</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (pais of paises(); track pais.pais) {
+          <tr>
+            <td>{{ pais.pais }}</td>
+            <td>{{ pais.interacciones }}</td>
+            <td>{{ pais.aliados }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p class="creditos-mapa">
+    Mapa © colaboradores de OpenStreetMap. Países y coordenadas: mledoze/countries (licencia ODbL).
+  </p>
+</main>

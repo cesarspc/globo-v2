@@ -1,0 +1,12 @@
+<main class="contenido">
+  <h2 class="titulo-seccion">Resumen de la acción internacional</h2>
+  <div class="tarjetas">
+    @for (tarjeta of tarjetas(); track tarjeta.titulo) {
+      <section class="tarjeta">
+        <span class="tarjeta-valor">{{ tarjeta.valor }}</span>
+        <span class="tarjeta-titulo">{{ tarjeta.titulo }}</span>
+      </section>
+    }
+  </div>
+  <app-graficas />
+</main>

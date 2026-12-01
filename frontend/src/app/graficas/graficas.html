@@ -1,0 +1,29 @@
+<div class="graficas">
+  @for (g of graficas(); track g.titulo) {
+    <section class="grafica">
+      <h3 class="titulo-grafica">{{ g.titulo }}</h3>
+      <div class="lienzo-grafica">
+        <canvas #lienzo role="img" [attr.aria-label]="g.titulo + '. Las cifras están en Ver los datos.'"></canvas>
+      </div>
+      <details>
+        <summary>Ver los datos</summary>
+        <table class="tabla-datos">
+          <thead>
+            <tr>
+              <th>{{ g.columna }}</th>
+              <th>Interacciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (etiqueta of g.etiquetas; track etiqueta; let i = $index) {
+              <tr>
+                <td>{{ etiqueta }}</td>
+                <td>{{ g.valores[i] }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    </section>
+  }
+</div>

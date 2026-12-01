@@ -1,0 +1,56 @@
+<main class="contenido">
+  <h2 class="titulo-seccion">Temas de interés para la ciudad</h2>
+  <p class="nota-mapa">
+    Los temas son los programas del plan de desarrollo, de más a menos interacciones. Abre uno para ver sus interacciones.
+  </p>
+  <div class="tabla">
+    <table class="tabla-temas">
+      <thead>
+        <tr>
+          <th>Tema</th>
+          <th>Interacciones</th>
+          <th>Aliados</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (tema of temas(); track tema.programa) {
+          <tr>
+            <td>
+              <button type="button" class="enlace-tema" (click)="abrir(tema.programa)">{{ tema.programa }}</button>
+            </td>
+            <td>{{ tema.interacciones }}</td>
+            <td>{{ tema.aliados }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (abierto(); as programa) {
+    <section class="interacciones-del-tema">
+      <h3 class="mapa-subtitulo">{{ programa }}</h3>
+      <div class="tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Nombre</th>
+              <th>Aliados</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of interacciones(); track i.codigo) {
+              <tr>
+                <td>{{ i.codigo }}</td>
+                <td>{{ i.nombre }}</td>
+                <td>{{ nombres(i) }}</td>
+                <td>{{ i.estado }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>

@@ -64,4 +64,90 @@ describe('App', () => {
     expect(router.url).toBe('/');
     expect(el.querySelector('app-lista-interacciones')).not.toBeNull();
   });
+
+  it('el menú tiene la entrada "Resumen", que lleva al resumen', async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const enlace = (texto: string) =>
+      Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) => a.textContent!.includes(texto))!;
+
+    enlace('Resumen').click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/resumen');
+    expect(el.querySelector('app-resumen')).not.toBeNull();
+
+    enlace('Interacciones').click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/');
+    expect(el.querySelector('app-lista-interacciones')).not.toBeNull();
+  });
+
+  it('el menú tiene la entrada "Mapa", que lleva al mapa', async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const enlace = (texto: string) =>
+      Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) => a.textContent!.includes(texto))!;
+
+    enlace('Mapa').click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/mapa');
+    expect(el.querySelector('app-mapa')).not.toBeNull();
+
+    enlace('Interacciones').click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/');
+    expect(el.querySelector('app-lista-interacciones')).not.toBeNull();
+  });
+
+  it('el menú tiene la entrada "Temas de interés", que lleva a los temas', async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const enlace = Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) =>
+      a.textContent!.includes('Temas de interés'),
+    )!;
+
+    enlace.click();
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/temas');
+    expect(el.querySelector('app-temas')).not.toBeNull();
+  });
+
+  it('el menú tiene la entrada "Mis convenios", que lleva a la búsqueda por nombre', async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const enlace = Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) =>
+      a.textContent!.includes('Mis convenios'),
+    )!;
+
+    enlace.click();
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/mis-convenios');
+    expect(el.querySelector('app-mis-convenios')).not.toBeNull();
+  });
 });

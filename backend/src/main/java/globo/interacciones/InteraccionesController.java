@@ -24,6 +24,8 @@ public class InteraccionesController {
                              @RequestParam(required = false) Integer anio,
                              @RequestParam(required = false) String entidad,
                              @RequestParam(required = false) String pais,
+                             @RequestParam(required = false) String programa,
+                             @RequestParam(required = false) String aliado,
                              @RequestParam(required = false) String texto) {
         Specification<Interaccion> filtro = Specification.unrestricted();
         if (texto != null) {
@@ -51,6 +53,16 @@ public class InteraccionesController {
                 consulta.distinct(true);
                 return cb.equal(i.join("entidades").get("nombre"), entidad);
             });
+        }
+        if (aliado != null) {
+            String patron = PatronDeBusqueda.contiene(aliado);
+            filtro = filtro.and((i, consulta, cb) -> {
+                consulta.distinct(true);
+                return cb.like(cb.lower(i.join("aliados").get("nombre")), patron, PatronDeBusqueda.ESCAPE);
+            });
+        }
+        if (programa != null) {
+            filtro = filtro.and((i, consulta, cb) -> cb.equal(i.get("programa"), programa));
         }
         if (pais != null) {
             filtro = filtro.and((i, consulta, cb) -> {

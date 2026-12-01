@@ -23,7 +23,8 @@ Decisiones caras de cambiar después:
 4d. Como enlace de una entidad distrital, quiero alinear la interacción con el plan de desarrollo (objetivo, estrategia, política pública, programa y ODS), para que cuente para las metas de internacionalización. Requiere: #4b
 4e. Como enlace de una entidad distrital, quiero registrar hasta tres aliados y tres entidades en una interacción, para reflejar las alianzas con varios socios. Requiere: #4b
 4f. Como enlace de una entidad distrital, quiero indicar el aporte no monetario del aliado y de la entidad, escrito como texto, al registrar una interacción, para que se conozca lo que aportan además de dinero. Requiere: #4b
-5. Como ciudadano, quiero ver indicadores y gráficas de la acción internacional de Bogotá, para entender sus resultados. Requiere: #2
+5. Como ciudadano, quiero ver indicadores de la acción internacional de Bogotá en un resumen, para entender de un vistazo sus resultados. Requiere: #2
+5b. Como ciudadano, quiero ver gráficas de las interacciones por año, por estado y por tipo de colaboración, para entender cómo se distribuye la acción internacional. Requiere: #5
 6. Como ciudadano, quiero ver en un mapa con qué países se relaciona Bogotá, para entender su alcance global. Requiere: #2
 7. Como empresa, quiero conocer los temas de mayor interés para la ciudad, para identificar oportunidades de negocio que beneficien a ambas partes. Requiere: #2
 8. Como empresa, quiero buscar por mi nombre los convenios que he hecho con el Distrito, para proponer mejoras o nuevos proyectos. Requiere: #2

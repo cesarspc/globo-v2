@@ -1,0 +1,51 @@
+<main class="contenido">
+  <h2 class="titulo-seccion">Mis convenios con el Distrito</h2>
+  <p class="nota-mapa">Escribe el nombre de tu empresa u organización para ver sus interacciones y convenios con el Distrito.</p>
+
+  <form class="filtros" (submit)="buscar($event, cajaDeNombre.value)">
+    <mat-form-field class="campo-busqueda">
+      <mat-label>Nombre de la empresa</mat-label>
+      <input matInput name="nombre" #cajaDeNombre placeholder="Por ejemplo: C40" />
+    </mat-form-field>
+    <button mat-flat-button type="submit">Buscar</button>
+  </form>
+
+  @if (buscado() && resultados().length === 0) {
+    <p class="sin-resultados">No encontramos interacciones con ese nombre</p>
+  }
+
+  @if (resultados().length > 0) {
+    <div class="tabla">
+      <table class="tabla-convenios">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Tipo de colaboración</th>
+            <th>Instrumento</th>
+            <th>Estado</th>
+            <th>Fecha de inicio</th>
+            <th>Fecha de finalización</th>
+            <th>Entidades</th>
+            <th>Valor total (COP)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of resultados(); track i.codigo) {
+            <tr>
+              <td>{{ i.codigo }}</td>
+              <td>{{ i.nombre }}</td>
+              <td>{{ i.tipoColaboracion }}</td>
+              <td>{{ i.tipoInstrumento }}</td>
+              <td>{{ i.estado }}</td>
+              <td>{{ i.fechaInicio }}</td>
+              <td>{{ i.fechaFinalizacion }}</td>
+              <td>{{ entidades(i) }}</td>
+              <td>{{ valor(i) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</main>
