@@ -1,5 +1,26 @@
 <main class="contenido">
   <h1 class="titulo-seccion">Reportes publicados</h1>
+  @if (snapshot(); as seleccion) {
+    @if (seleccion.estado === 'listo') {
+      <section aria-labelledby="titulo-foto">
+        <p><a routerLink="/reportes-publicados">Volver a los reportes publicados</a></p>
+        <h2 id="titulo-foto">{{ seleccion.foto.titulo }}</h2>
+        <p>{{ seleccion.foto.categoria }} · {{ seleccion.foto.medida }}</p>
+        <p>Cifras guardadas al publicar el {{ seleccion.foto.fecha | date:'dd/MM/yyyy' }}.</p>
+        @if (seleccion.foto.avisoGrafica) {
+          <p class="aviso-grafica-reporte">{{ seleccion.foto.avisoGrafica }}</p>
+        }
+        <app-grafica-de-reporte [datos]="seleccion.foto" [tipo]="seleccion.foto.grafica"
+          [titulo]="seleccion.foto.titulo" [medida]="seleccion.foto.medida" />
+        <app-tabla-de-reporte [datos]="seleccion.foto" [etiqueta]="seleccion.foto.titulo" />
+      </section>
+    } @else if (seleccion.estado === 'cargando') {
+      <p role="status">Cargando las cifras publicadas…</p>
+    } @else if (seleccion.estado === 'error') {
+      <p role="alert">No se pudo abrir el reporte publicado.</p>
+      <p><a routerLink="/reportes-publicados">Volver a los reportes publicados</a></p>
+    }
+  }
   <form class="filtros" aria-label="Filtrar reportes publicados" (submit)="$event.preventDefault()">
     <mat-form-field>
       <mat-label>Categoría</mat-label>

@@ -3,7 +3,21 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Router, RouterLink, UrlTree } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, UrlTree } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import { Grafica } from '../graficas/dibujante-de-graficas';
+import { GraficaDeReporte } from '../reportes/grafica-de-reporte';
+import { DatosTablaReporte, TablaDeReporte } from '../reportes/tabla-de-reporte';
+
+interface FotoPublicada extends DatosTablaReporte {
+  titulo: string;
+  categoria: string;
+  medida: string;
+  fecha: string;
+  grafica: Grafica['tipo'];
+  avisoGrafica: string | null;
+}
 
 interface ReportePublicado {
   titulo: string;
@@ -16,7 +30,7 @@ interface ReportePublicado {
 /** Los reportes que publican los servidores públicos, para que la ciudadanía los consulte por categoría. */
 @Component({
   selector: 'app-reportes-publicados',
-  imports: [DatePipe, MatFormFieldModule, MatInputModule, RouterLink],
+  imports: [DatePipe, MatFormFieldModule, MatInputModule, RouterLink, TablaDeReporte, GraficaDeReporte],
   templateUrl: './reportes-publicados.html',
 })
 export class ReportesPublicados {
@@ -25,6 +39,20 @@ export class ReportesPublicados {
   /** La categoría elegida; vacía es "Todas". */
   protected readonly categoria = signal('');
   private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
+  protected readonly snapshot = toSignal(this.ruta.queryParamMap.pipe(
+    map((parametros) => ({ id: parametros.get('publicado'), grafica: parametros.get('grafica') })),
+    distinctUntilChanged((a, b) => a.id === b.id && a.grafica === b.grafica),
+    switchMap(({ id, grafica }) => {
+      if (id === null) return of({ estado: 'catalogo' as const });
+      if (!/^\d{1,9}$/.test(id)) return of({ estado: 'error' as const });
+      return this.http.get<FotoPublicada>('/api/reportes-publicados/' + id, { params: grafica ? { grafica } : {} }).pipe(
+        map((foto) => ({ estado: 'listo' as const, foto })),
+        startWith({ estado: 'cargando' as const }),
+        catchError(() => of({ estado: 'error' as const })),
+      );
+    }),
+  ), { initialValue: { estado: 'catalogo' as const } });
   /** Cada reporte con su enlace convertido a una ruta de la aplicación, para abrirlo sin recargar la página. */
   protected readonly reportes = signal<(ReportePublicado & { destino: UrlTree })[]>([]);
 

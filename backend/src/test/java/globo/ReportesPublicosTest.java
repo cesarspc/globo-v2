@@ -46,6 +46,20 @@ class ReportesPublicosTest {
         return JsonPath.read(json, "$.filas[*].grupo");
     }
 
+    @Test
+    void lasGraficasCompartenCifrasYValidanSuCompatibilidad() throws Exception {
+        String linea = reporte("grafica", "lineas");
+        assertThat(JsonPath.<String>read(linea, "$.grafica")).isEqualTo("lineas");
+        assertThat(JsonPath.<String>read(linea, "$.enlace")).contains("grafica=lineas");
+        assertThat(valores(linea)).isEqualTo(valores(reporte()));
+        assertThat(JsonPath.<String>read(reporte("agrupacion", "estado", "grafica", "rosca"), "$.grafica"))
+                .isEqualTo("rosca");
+        String incompatible = reporte("agrupacion", "pais", "grafica", "rosca");
+        assertThat(JsonPath.<String>read(incompatible, "$.grafica")).isEqualTo("barras-horizontales");
+        assertThat(JsonPath.<List<String>>read(incompatible, "$.graficasDisponibles")).doesNotContain("rosca", "lineas");
+        assertThat(pedir("grafica", "inexistente").getStatus()).isEqualTo(400);
+    }
+
     static List<Long> valores(String json) {
         List<Number> numeros = JsonPath.read(json, "$.filas[*].valores[0]");
         return numeros.stream().map(Number::longValue).toList();

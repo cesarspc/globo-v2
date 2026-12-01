@@ -122,6 +122,10 @@ button:disabled { opacity: .65; cursor: default; }
   p { margin: 4px 0 0; }
 }
 .texto-respuesta { white-space: pre-wrap; }
+.reporte-en-chat { margin: 12px 0; padding: 8px; border: 1px solid var(--linea-calida); border-radius: 8px; }
+.reporte-en-chat figcaption span { display: block; margin-bottom: 6px; font-size: .78rem; color: var(--gris-texto); }
+.enlace-reporte-chat { display: inline-flex; align-items: center; }
+.referencias-reportes { padding-inline-start: 16px; }
 .error-chat, .nota-chat { color: var(--gris-texto); }
 .espera-chat { margin: 0; color: var(--gris-texto); font-size: .85rem; }
 .fuentes-chat {
@@ -176,11 +180,4 @@ button:disabled { opacity: .65; cursor: default; }
   font-size: .82rem;
   font-weight: 800;
 }
-.opciones-chat {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  column-gap: 8px;
-  .opcion-web { display: inline-flex; min-height: 36px; align-items: center; gap: 5px; cursor: pointer; }
-}
+.opciones-chat { text-align: right; }

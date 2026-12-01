@@ -9,9 +9,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
@@ -22,14 +24,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(properties = "chat.turnos-por-minuto=100")
 @AutoConfigureMockMvc
 class ChatTest {
     @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
     @MockitoBean ClaudeChat claude;
 
     @BeforeEach
@@ -121,6 +126,19 @@ class ChatTest {
     }
 
     @Test
+    void consultaAutomaticamenteLaWebParaFuentesOficialesYPreservaElAlcanceLocal() throws Exception {
+        preguntar("{\"pregunta\":\"¿Cuál es el sitio oficial de la Alcaldía de Bogotá?\"}")
+                .andExpect(status().isOk());
+        verify(claude).responder(eq("¿Cuál es el sitio oficial de la Alcaldía de Bogotá?"), anyString(), eq(true));
+        preguntar("{\"pregunta\":\"¿Cuántas interacciones están registradas en GLOBO?\"}")
+                .andExpect(status().isOk());
+        verify(claude).responder(eq("¿Cuántas interacciones están registradas en GLOBO?"), anyString(), eq(false));
+        preguntar("{\"pregunta\":\"¿Cuál es el sitio oficial de la Alcaldía de Bogotá? Sin usar la web.\"}")
+                .andExpect(status().isOk());
+        verify(claude).responder(eq("¿Cuál es el sitio oficial de la Alcaldía de Bogotá? Sin usar la web."), anyString(), eq(false));
+    }
+
+    @Test
     void rechazaUnaPreguntaVaciaSinInvocarAlProveedor() throws Exception {
         preguntar("{\"pregunta\":\"  \"}").andExpect(status().isBadRequest());
         verifyNoInteractions(claude);
@@ -131,6 +149,68 @@ class ChatTest {
         when(claude.disponible()).thenReturn(false);
         preguntar("{\"pregunta\":\"Hola\"}").andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.mensaje").value("El asistente de GLOBO aún no está habilitado."));
+    }
+
+    @Test
+    void elFlujoInformaElProgresoYUbicaElReporteEntreDosTextos() throws Exception {
+        when(claude.responderReporte(anyString(), anyString(), eq(false))).thenReturn(
+                new ClaudeChat.Respuesta("Aquí tienes el reporte.\n===REPORTE===\nEl periodo reciente registra interacciones.",
+                        List.of(), false));
+        var llamada = mvc.perform(post("/api/chat/flujo").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pregunta\":\"Genera un reporte por administración con una gráfica de líneas\"}"))
+                .andExpect(request().asyncStarted()).andReturn();
+        String flujo = mvc.perform(asyncDispatch(llamada)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        List<String> eventos = flujo.lines().toList();
+        assertThat(JsonPath.<String>read(eventos.getFirst(), "$.etapa")).isEqualTo("Generando el reporte en GLOBO…");
+        assertThat(JsonPath.<String>read(eventos.get(1), "$.etapa")).isEqualTo("Preparando la respuesta…");
+        String ultimo = eventos.getLast();
+        assertThat(JsonPath.<String>read(ultimo, "$.respuesta.introduccion")).isEqualTo("Aquí tienes el reporte.");
+        assertThat(JsonPath.<String>read(ultimo, "$.respuesta.texto")).startsWith("El periodo reciente");
+        assertThat(JsonPath.<String>read(ultimo, "$.respuesta.reporte.enlace")).contains("agrupacion=administracion");
+        assertThat(JsonPath.<String>read(ultimo, "$.respuesta.reporte.grafica")).isEqualTo("lineas");
+        assertThat(JsonPath.<String>read(ultimo, "$.respuesta.reporte.enlace")).contains("grafica=lineas");
+        var evidencia = ArgumentCaptor.forClass(String.class);
+        verify(claude).responderReporte(anyString(), evidencia.capture(), eq(false));
+        assertThat(evidencia.getValue()).contains("2024-2027 | [50]").hasSizeLessThan(1100);
+    }
+
+    @Test
+    @Transactional
+    void usaLasCifrasGuardadasAlConsultarUnaPublicacion() throws Exception {
+        jdbc.sql("""
+                INSERT INTO reporte_publicado (id, titulo, categoria, fecha_publicacion, agrupacion, medida)
+                VALUES (98989, 'Observatorio de movilidad', 'Movilidad y transporte', DATE '2026-03-01', 'anio', 'interacciones')
+                """).update();
+        jdbc.sql("""
+                INSERT INTO reporte_publicado_cifra
+                (reporte_publicado_id, posicion_fila, posicion_columna, grupo, columna, valor)
+                VALUES (98989, 0, 0, '2025', 'Interacciones', 987)
+                """).update();
+        when(claude.responderReporte(anyString(), anyString(), eq(false))).thenReturn(
+                new ClaudeChat.Respuesta("Este es el reporte.\n===REPORTE===\nSe guardaron 987 interacciones.",
+                        List.of(), false));
+        preguntar("{\"pregunta\":\"Resume el reporte publicado Observatorio de movilidad\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reporte.origen").value("publicado"))
+                .andExpect(jsonPath("$.reporte.filas[0].valores[0]").value(987))
+                .andExpect(jsonPath("$.reporte.enlace").value("/reportes-publicados?publicado=98989"));
+        mvc.perform(get("/api/reportes-publicados/98989"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.filas[0].valores[0]").value(987));
+        var evidencia = ArgumentCaptor.forClass(String.class);
+        verify(claude).responderReporte(anyString(), evidencia.capture(), eq(false));
+        assertThat(evidencia.getValue()).contains("Publicación: 2026-03-01", "2025 | [987]");
+    }
+
+    @Test
+    void reemplazaLosTotalesAfirmadosSobreUnaVistaParcialPorUnaCifraVerificable() throws Exception {
+        when(claude.responderReporte(anyString(), anyString(), eq(false))).thenReturn(
+                new ClaudeChat.Respuesta("Cruce por administración y colaboración.\n===REPORTE===\nEl total es 10.",
+                        List.of(), false));
+        preguntar("{\"pregunta\":\"Genera un reporte por administración y tipo de colaboración\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.introduccion").value("Cruce por administración y colaboración."))
+                .andExpect(jsonPath("$.texto").value(org.hamcrest.Matchers.startsWith("En la vista previa, 2024-2027")));
     }
 
     private ResultActions preguntar(String cuerpo) throws Exception {

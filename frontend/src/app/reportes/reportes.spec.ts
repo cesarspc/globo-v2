@@ -48,6 +48,13 @@ describe('Reportes', () => {
     estados: ['TERMINADO', 'VIGENTE'],
     entidades: ['Secretaría de Ambiente'],
     paises: ['FRANCIA', 'PERU'],
+    graficas: [
+      { clave: 'auto', etiqueta: 'Automática' },
+      { clave: 'barras', etiqueta: 'Barras verticales' },
+      { clave: 'barras-horizontales', etiqueta: 'Barras horizontales' },
+      { clave: 'lineas', etiqueta: 'Líneas' },
+      { clave: 'rosca', etiqueta: 'Rosca' },
+    ],
   };
 
   const porAnio = {
@@ -55,6 +62,8 @@ describe('Reportes', () => {
     cruce: null,
     medida: 'Interacciones',
     columnas: ['Interacciones'],
+    grafica: 'barras',
+    graficasDisponibles: ['auto', 'barras', 'barras-horizontales', 'lineas', 'rosca'],
     filas: [
       { grupo: '2024', valores: [9] },
       { grupo: '2025', valores: [26] },
@@ -67,6 +76,8 @@ describe('Reportes', () => {
     cruce: 'Administración',
     medida: 'Interacciones',
     columnas: ['2020-2023', '2024-2027'],
+    grafica: 'barras-horizontales',
+    graficasDisponibles: ['auto', 'barras', 'barras-horizontales'],
     filas: [
       { grupo: 'TERMINADO', valores: [3, 24] },
       { grupo: 'VIGENTE', valores: [0, 16] },
@@ -208,6 +219,27 @@ describe('Reportes', () => {
     await harness.fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/reportes?agrupacion=estado&cruce=administracion&medida=interacciones&pais=PERU');
+  });
+
+  it('dibuja el tipo elegido y lo conserva al compartir o seguir un enlace desde el chat', async () => {
+    const { harness, el } = await abrir();
+
+    elegir(el, 'grafica', 'lineas');
+    await harness.fixture.whenStable();
+    http.expectOne((r) => r.url === '/api/reportes' && r.params.get('grafica') === 'lineas')
+      .flush({ ...porAnio, grafica: 'lineas' });
+    harness.detectChanges();
+    const router = TestBed.inject(Router);
+    expect(router.url).toContain('grafica=lineas');
+    expect(dibujante.llamadas.at(-1)?.tipo).toBe('lineas');
+
+    await router.navigateByUrl('/reportes?agrupacion=estado&grafica=rosca');
+    await harness.fixture.whenStable();
+    http.expectOne((r) => r.url === '/api/reportes' && r.params.get('grafica') === 'rosca')
+      .flush({ ...porAnio, agrupacion: 'Estado', grafica: 'rosca' });
+    harness.detectChanges();
+    expect(elegido(el, 'grafica')).toBe('rosca');
+    expect(dibujante.llamadas.at(-1)?.tipo).toBe('rosca');
   });
 
   it('los enlaces de descarga llevan el reporte elegido en CSV y en JSON, con su cruce', async () => {

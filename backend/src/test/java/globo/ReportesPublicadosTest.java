@@ -227,11 +227,13 @@ class ReportesPublicadosTest {
                         .content("""
                                 {"titulo": "Estados por administración", "categoria": "Gobierno abierto y transparencia",
                                  "reporte": {"agrupacion": "estado", "cruce": "administracion",
-                                             "medida": "interacciones"}}
+                                             "medida": "interacciones", "grafica": "barras"}}
                                 """))
                 .andExpect(status().isCreated());
 
-        // La foto todavía no se ve en pantalla (eso es la 14b): se revisa en la tabla, celda por celda y en orden.
+        int id = jdbc.sql("SELECT id FROM reporte_publicado WHERE titulo = 'Estados por administración'").query(Integer.class).single();
+        mvc.perform(get("/api/reportes-publicados/{id}", id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.grafica").value("barras"));
         // Cifras de los 50 datos mock, todos de la administración 2024-2027.
         List<String> celdas = jdbc.sql("SELECT c.grupo, c.columna, c.valor FROM reporte_publicado_cifra c "
                         + "JOIN reporte_publicado r ON r.id = c.reporte_publicado_id "

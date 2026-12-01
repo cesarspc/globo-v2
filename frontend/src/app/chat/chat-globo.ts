@@ -1,37 +1,63 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpEventType } from '@angular/common/http';
+import { DatePipe } from '@angular/common';
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { filter, finalize, switchMap, tap, timer } from 'rxjs';
+import { Grafica } from '../graficas/dibujante-de-graficas';
+import { GraficaDeReporte } from '../reportes/grafica-de-reporte';
+import { DatosTablaReporte, TablaDeReporte } from '../reportes/tabla-de-reporte';
+
+interface VistaReporte extends DatosTablaReporte {
+  titulo: string;
+  origen: 'publicado' | 'generado';
+  categoria: string | null;
+  fecha: string | null;
+  medida: string;
+  totalFilas: number;
+  totalColumnas: number;
+  enlace: string;
+  grafica?: Grafica['tipo'];
+  avisoGrafica?: string;
+}
 
 interface Respuesta {
   texto: string;
   fuentesGlobo: { codigo: string; titulo: string }[];
   fuentesWeb: { titulo: string; url: string }[];
-  ofrecerWeb: boolean;
   incompleta: boolean;
+  introduccion?: string;
+  reporte?: VistaReporte;
+  reportes?: { titulo: string; enlace: string }[];
+}
+
+interface EventoChat {
+  etapa?: string;
+  respuesta?: Respuesta;
+  error?: string;
 }
 
 interface Consulta {
   pregunta: string;
   anterior: string;
-  buscarWeb: boolean;
 }
 
 interface Turno {
   consulta: Consulta;
   respuesta?: Respuesta;
   error?: string;
+  etapa?: string;
 }
 
 @Component({
   selector: 'app-chat-globo',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe, TablaDeReporte, GraficaDeReporte],
   templateUrl: './chat-globo.html',
   styleUrl: './chat-globo.scss',
 })
 export class ChatGlobo {
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly destruir = inject(DestroyRef);
   private readonly lanzador = viewChild<ElementRef<HTMLButtonElement>>('lanzador');
@@ -42,12 +68,12 @@ export class ChatGlobo {
   protected readonly abierto = signal(false);
   protected readonly ocupado = signal(false);
   protected readonly texto = signal('');
-  protected readonly web = signal(false);
   protected readonly turnos = signal<Turno[]>([]);
   protected readonly ejemplos = [
     '¿Cuántas interacciones están vigentes?',
     '¿Qué proyectos tuvo Bogotá con Canadá?',
-    'Compara las interacciones de 2024 y 2025',
+    'Genera un reporte por administración',
+    'Muéstrame reportes publicados',
   ];
 
   protected abrir(): void {
@@ -73,7 +99,6 @@ export class ChatGlobo {
     this.contexto = '';
     this.turnos.set([]);
     this.texto.set('');
-    this.web.set(false);
     this.alRenderizar(() => this.campo()?.nativeElement.focus());
   }
 
@@ -81,44 +106,75 @@ export class ChatGlobo {
     evento?.preventDefault();
     const consulta = pregunta.trim();
     if (this.ocupado() || !consulta || consulta.length > 480) return;
-    this.cargar({ pregunta: consulta, anterior: this.contexto, buscarWeb: this.web() });
+    this.cargar({ pregunta: consulta, anterior: this.contexto });
     this.texto.set('');
-    this.web.set(false);
   }
 
   protected atajo(evento: KeyboardEvent): void {
     if (evento.key === 'Enter' && !evento.shiftKey && !evento.isComposing) this.enviar(evento);
   }
 
-  protected buscarEnWeb(consulta: Consulta): void {
-    this.cargar({ ...consulta, buscarWeb: true });
-  }
-
   protected reintentar(indice: number, consulta: Consulta): void {
     this.cargar(consulta, indice);
+  }
+
+  protected destino(enlace: string) {
+    return this.router.parseUrl(enlace);
   }
 
   private cargar(consulta: Consulta, indice = this.turnos().length): void {
     if (this.ocupado()) return;
     this.ocupado.set(true);
-    this.actualizarTurno(indice, { consulta });
+    const inicio = performance.now();
+    this.actualizarTurno(indice, { consulta, etapa: 'Revisando tu pregunta…' });
     this.alRenderizar(() => this.campo()?.nativeElement.focus({ preventScroll: true }));
     this.alFinal();
-    this.http.post<Respuesta>('/api/chat', consulta).pipe(
+    let leido = 0;
+    let pendiente = '';
+    let ultimo: EventoChat = {};
+    const procesar = (texto: string) => {
+      pendiente += texto.slice(leido);
+      leido = texto.length;
+      const lineas = pendiente.split('\n');
+      pendiente = lineas.pop() ?? '';
+      for (const linea of lineas) {
+        if (!linea.trim()) continue;
+        const evento = JSON.parse(linea) as EventoChat;
+        if (evento.etapa) this.actualizarTurno(indice, { consulta, etapa: evento.etapa });
+        if (evento.respuesta || evento.error) ultimo = evento;
+      }
+    };
+    this.http.post('/api/chat/flujo', consulta, {
+      observe: 'events', responseType: 'text', reportProgress: true,
+    }).pipe(
+      tap((evento) => {
+        if (evento.type === HttpEventType.DownloadProgress && evento.partialText) procesar(evento.partialText);
+        if (evento.type === HttpEventType.Response && evento.body) procesar(evento.body);
+      }),
+      filter((evento) => evento.type === HttpEventType.Response),
+      switchMap(() => timer(Math.max(0, 350 - (performance.now() - inicio)))),
       takeUntilDestroyed(this.destruir),
       finalize(() => this.ocupado.set(false)),
     ).subscribe({
-      next: (respuesta) => {
+      next: () => {
+        const respuesta = ultimo.respuesta;
+        if (!respuesta) {
+          this.actualizarTurno(indice, {
+            consulta, error: ultimo.error ?? 'No se completó la consulta. Intenta de nuevo.',
+          });
+          this.alFinal();
+          return;
+        }
         if (!/^[¿\s]*(?:y\b|tambi[eé]n\b|ahora\b)/i.test(consulta.pregunta) || !this.contexto) {
           this.contexto = consulta.pregunta;
         }
         this.actualizarTurno(indice, { consulta, respuesta });
         this.alFinal();
       },
-      error: (fallo: HttpErrorResponse) => {
+      error: () => {
         this.actualizarTurno(indice, {
           consulta,
-          error: fallo.error?.mensaje ?? 'No pudimos conectar con GLOBO. Intenta de nuevo.',
+          error: 'No pudimos conectar con GLOBO. Intenta de nuevo.',
         });
         this.alFinal();
       },

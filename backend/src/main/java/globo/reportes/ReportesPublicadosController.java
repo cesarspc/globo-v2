@@ -1,6 +1,7 @@
 package globo.reportes;
 
-import globo.busqueda.CondicionesSql;
+import globo.reportes.ConsultaDeReportesPublicados.Foto;
+import globo.reportes.ConsultaDeReportesPublicados.Publicado;
 import globo.reportes.ServicioDeReportes.Peticion;
 import globo.reportes.ServicioDeReportes.Reporte;
 import globo.reportes.ServicioDeReportes.ReporteInvalido;
@@ -14,6 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,8 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReportesPublicadosController {
 
     record Publicacion(String titulo, String categoria, String descripcion, Peticion reporte) {}
-
-    record ReportePublicado(String titulo, String categoria, String descripcion, LocalDate fecha, String enlace) {}
 
     record Errores(List<String> errores) {}
 
@@ -51,10 +51,12 @@ public class ReportesPublicadosController {
 
     private final JdbcClient jdbc;
     private final ServicioDeReportes servicio;
+    private final ConsultaDeReportesPublicados consulta;
 
-    ReportesPublicadosController(JdbcClient jdbc, ServicioDeReportes servicio) {
+    ReportesPublicadosController(JdbcClient jdbc, ServicioDeReportes servicio, ConsultaDeReportesPublicados consulta) {
         this.jdbc = jdbc;
         this.servicio = servicio;
+        this.consulta = consulta;
     }
 
     @PostMapping("/api/interno/reportes-publicados")
@@ -89,8 +91,8 @@ public class ReportesPublicadosController {
         }
         GeneratedKeyHolder llave = new GeneratedKeyHolder();
         jdbc.sql("INSERT INTO reporte_publicado (titulo, descripcion, categoria, fecha_publicacion, agrupacion, cruce, "
-                        + "medida, anio, estado, entidad, pais) VALUES (:titulo, :descripcion, :categoria, :fecha, "
-                        + ":agrupacion, :cruce, :medida, :anio, :estado, :entidad, :pais)")
+                        + "medida, anio, estado, entidad, pais, grafica) VALUES (:titulo, :descripcion, :categoria, :fecha, "
+                        + ":agrupacion, :cruce, :medida, :anio, :estado, :entidad, :pais, :grafica)")
                 .param("titulo", publicacion.titulo())
                 .param("descripcion", publicacion.descripcion())
                 .param("categoria", publicacion.categoria())
@@ -102,6 +104,7 @@ public class ReportesPublicadosController {
                 .param("estado", r.estado())
                 .param("entidad", r.entidad())
                 .param("pais", r.pais())
+                .param("grafica", enBlanco(r.grafica()) ? null : foto.grafica())
                 .update(llave, new String[] {"id"});
         guardarFoto(llave.getKey().intValue(), foto);
         return ResponseEntity.status(HttpStatus.CREATED).build();
@@ -134,17 +137,15 @@ public class ReportesPublicadosController {
     }
 
     @GetMapping("/api/reportes-publicados")
-    List<ReportePublicado> listar(@RequestParam(required = false) String categoria) {
-        CondicionesSql donde = new CondicionesSql().igual("categoria", "categoria", categoria);
-        return jdbc.sql("SELECT titulo, categoria, descripcion, fecha_publicacion, agrupacion, cruce, medida, anio, "
-                        + "estado, entidad, pais FROM reporte_publicado " + donde.donde()
-                        + "ORDER BY fecha_publicacion DESC, id DESC")
-                .params(donde.parametros())
-                .query((rs, n) -> new ReportePublicado(rs.getString("titulo"), rs.getString("categoria"),
-                        rs.getString("descripcion"), rs.getObject("fecha_publicacion", LocalDate.class),
-                        ServicioDeReportes.enlace(new Peticion(rs.getString("agrupacion"), rs.getString("cruce"),
-                                rs.getString("medida"), rs.getObject("anio", Integer.class), rs.getString("estado"),
-                                rs.getString("entidad"), rs.getString("pais")))))
-                .list();
+    List<Publicado> listar(@RequestParam(required = false) String categoria) {
+        return consulta.listar(categoria);
+    }
+
+    @GetMapping("/api/reportes-publicados/{id}")
+    ResponseEntity<Foto> obtener(@PathVariable int id, @RequestParam(required = false) String grafica) {
+        if (grafica != null && ServicioDeReportes.GRAFICAS.stream().noneMatch(g -> g.clave().equals(grafica))) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.of(consulta.obtener(id, grafica));
     }
 }
