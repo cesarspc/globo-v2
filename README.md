@@ -27,6 +27,14 @@ docker compose run --rm pruebas-frontend    # Vitest
 ```
 La base de datos debe estar arriba (`docker compose up -d db`) para las pruebas del backend.
 
+## Chat de GLOBO
+
+El botón «Pregúntale a GLOBO» está disponible en el portal ciudadano y en el área interna. Ambos accesos consultan las mismas interacciones públicas. La búsqueda web se activa por pregunta y muestra sus fuentes por separado.
+
+Para habilitar las respuestas en vivo, guarda tu clave de Claude en `ANTHROPIC_API_KEY` en el `.env` local y vuelve a crear el contenedor de backend. Las pruebas automatizadas usan respuestas simuladas y funcionan sin la clave.
+
+El backend limita la evidencia enviada y la salida a 350 tokens por generación. Los registros `chat_claude` contienen los conteos de tokens y búsquedas por turno. `CHAT_TURNOS_POR_MINUTO` limita el uso compartido del chat.
+
 ## Datos mock
 Las migraciones de Flyway cargan unas 50 interacciones ficticias, basadas en la estructura y los catálogos del reporte de GLOBO 1.0.
 El script `herramientas/generar_datos_mock.py` las genera a partir del reporte exportado, que **no se versiona** porque contiene datos personales:

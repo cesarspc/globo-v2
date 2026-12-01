@@ -3,9 +3,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Sesion } from './interno/sesion';
+import { ChatGlobo } from './chat/chat-globo';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ChatGlobo],
   selector: 'app-root',
   templateUrl: './app.html',
   host: { '(document:click)': 'cerrarModulosFuera($event)' },
