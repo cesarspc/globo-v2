@@ -1,8 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
+import { ActivatedRoute } from '@angular/router';
 import { ListaConFiltros, unicosOrdenados } from '../compartido/lista-con-filtros';
 
 export interface Aliado {
@@ -107,10 +108,12 @@ export class ListaInteracciones extends ListaConFiltros<Interaccion> {
   }
 
   protected readonly opciones = signal<Record<string, string[]>>({ estado: [], anio: [], entidad: [], pais: [] });
+  protected readonly textoInicial = inject(ActivatedRoute, { optional: true })
+    ?.snapshot.queryParamMap.get('texto')?.trim() ?? '';
 
   constructor() {
     super('/api/interacciones');
-    this.iniciar();
+    this.iniciar(this.textoInicial);
   }
 
   protected calcularOpciones(datos: Interaccion[]): void {

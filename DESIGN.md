@@ -1,5 +1,15 @@
 # DESIGN — Referencia de GLOBO 1.0
 
+## Interfaz de GLOBO 2.0
+
+- El inicio ciudadano combina una portada editorial con una búsqueda directa y accesos a oportunidades. El menú «Explorar» agrupa los módulos de datos y cooperación y los de oportunidades. La jerarquía editorial toma como referencia la ficha local de Airbnb.org en Refero.
+- El inicio de sesión institucional dispone la fotografía de Bogotá al lado del formulario en pantallas amplias. En pantallas estrechas, el formulario ocupa una sola columna y conserva el enlace al portal ciudadano.
+- El área interna tiene navegación propia, dos acciones prioritarias, indicadores y una lista de actividad reciente. La densidad y el uso de separadores toman como referencia la ficha local de Linear en Refero.
+- El naranja `#F05A28` y el rojo `#E30613` conservan la identidad. Las acciones principales usan `#A83519` con texto blanco. Manrope se sirve localmente como fuente de la interfaz, incluidos los componentes de Angular Material.
+- La fotografía del centro de Bogotá es de Maxweytv y se sirve en WebP. [Fuente y licencia CC0](https://commons.wikimedia.org/wiki/File:Centro_de_Bogot%C3%A1_desde_el_cerro_de_Guadalupe.jpg).
+
+## Referencia histórica
+
 Este documento resume dos fuentes de GLOBO 1.0, tomadas en noviembre de 2026:
 - capturas de pantalla del sistema (`alcaldiabogota.gov.co/globo`, v1.9.0);
 - el reporte exportado "matriz de cooperación" del 4 de mayo de 2026.

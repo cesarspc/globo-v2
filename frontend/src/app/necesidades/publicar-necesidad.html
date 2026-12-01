@@ -1,0 +1,33 @@
+<main class="contenido">
+  <h1 class="titulo-seccion">Publicar necesidad del Distrito</h1>
+  @if (publicada()) {
+    <p class="exito" role="status">
+      La necesidad se publicó. <a routerLink="/necesidades">Ver necesidades del Distrito</a>
+    </p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <form class="formulario-sesion formulario-necesidad" [formGroup]="formulario" (ngSubmit)="publicar()">
+    <mat-form-field>
+      <mat-label>Título</mat-label>
+      <input matInput formControlName="titulo" name="titulo" maxlength="250" required />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Descripción</mat-label>
+      <textarea matInput formControlName="descripcion" name="descripcion" rows="5" maxlength="2000" required></textarea>
+      <mat-hint>Describe la necesidad y el aporte que busca el Distrito.</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Contacto institucional (opcional)</mat-label>
+      <input matInput formControlName="contacto" name="contacto" maxlength="250" />
+      <mat-hint>Usa un canal institucional que pueda aparecer en el portal público.</mat-hint>
+    </mat-form-field>
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="publicando()">
+        {{ publicando() ? 'Publicando…' : 'Publicar' }}
+      </button>
+      <a mat-stroked-button routerLink="/interno">Volver al área interna</a>
+    </div>
+  </form>
+</main>

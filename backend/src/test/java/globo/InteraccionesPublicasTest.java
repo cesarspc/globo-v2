@@ -102,6 +102,17 @@ class InteraccionesPublicasTest {
     }
 
     @Test
+    void combinaElFiltroDeConvocatoriaConElEstadoVigente() throws Exception {
+        String json = consultar("/api/interacciones?esAplicacion=true&estado=VIGENTE");
+        List<Map<String, Object>> filas = JsonPath.read(json, "$[*]");
+        assertThat(filas).isNotEmpty().allSatisfy(fila -> assertThat(fila)
+                .containsEntry("esAplicacion", true)
+                .containsEntry("estado", "VIGENTE"));
+        assertThat(filas).extracting(fila -> fila.get("codigo"))
+                .contains("2025-0006").doesNotContain("2025-0012", "2026-0011");
+    }
+
+    @Test
     void filtraPorAnioDeLaFechaDeInicio() throws Exception {
         assertThat(codigos("/api/interacciones?anio=2024")).containsExactlyInAnyOrder(
                 "2024-0001", "2024-0002", "2024-0003", "2024-0004", "2024-0005",

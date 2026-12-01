@@ -1,7 +1,55 @@
-<main class="contenido">
-  <div class="encabezado-seccion">
-    <h2 class="titulo-seccion">Interacciones internacionales</h2>
-    <a routerLink="/login">Iniciar sesión</a>
-  </div>
-  <app-lista-interacciones />
+<main class="inicio-publico">
+  <section class="marco portada-ciudadana" aria-labelledby="titulo-inicio">
+    <div class="portada-texto">
+      <h1 id="titulo-inicio">Bogotá en el mundo<span>.</span></h1>
+      <p>Descubre con quién coopera Bogotá, qué proyectos impulsa y cómo puedes participar.</p>
+      <form class="buscador-portada" role="search" (submit)="buscar($event, consulta.value)">
+        <label for="consulta-portada">Busca en las interacciones</label>
+        <div>
+          <input id="consulta-portada" #consulta type="search" placeholder="Proyecto, entidad o aliado" />
+          <button class="boton-portal boton-principal" type="submit">Buscar <span class="flecha" aria-hidden="true"></span></button>
+        </div>
+      </form>
+    </div>
+    <figure class="portada-foto">
+      <img src="bogota-guadalupe.webp" width="1440" height="765" fetchpriority="high"
+        alt="El centro de Bogotá visto desde el cerro de Guadalupe" />
+      <figcaption>Bogotá desde el cerro de Guadalupe</figcaption>
+    </figure>
+  </section>
+
+  <section class="marco seccion-inicio" aria-labelledby="titulo-participar">
+    <div class="encabezado-inicio">
+      <h2 id="titulo-participar">Oportunidades para participar</h2>
+      <p>Encuentra convocatorias, conoce qué cooperación busca el Distrito o consulta tus convenios.</p>
+    </div>
+    <div class="oportunidades-inicio">
+      <a class="oportunidad-principal" routerLink="/convocatorias">
+        <span><strong>Convocatorias vigentes</strong><small>Becas, cursos y laboratorios con aliados internacionales.</small></span>
+        <span class="flecha" aria-hidden="true"></span>
+      </a>
+      <div>
+        <a class="oportunidad-enlace" routerLink="/necesidades">
+          <span><strong>Necesidades del Distrito</strong><small>Conoce cómo puedes aportar al desarrollo de Bogotá.</small></span>
+          <span class="flecha" aria-hidden="true"></span>
+        </a>
+        <a class="oportunidad-enlace" routerLink="/mis-convenios">
+          <span><strong>Mis convenios</strong><small>Busca los convenios de tu organización con el Distrito.</small></span>
+          <span class="flecha" aria-hidden="true"></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="marco seccion-inicio datos-inicio" aria-labelledby="titulo-datos">
+    <div class="encabezado-inicio">
+      <h2 id="titulo-datos">Explora la cooperación de Bogotá</h2>
+      <p>Consulta los datos públicos sobre sus proyectos, aliados y entidades.</p>
+    </div>
+    <ul class="enlaces-datos">
+      @for (modulo of modulosDeDatos; track modulo.ruta) {
+        <li><a [routerLink]="modulo.ruta">{{ modulo.nombre }} <span class="flecha" aria-hidden="true"></span></a></li>
+      }
+    </ul>
+  </section>
 </main>

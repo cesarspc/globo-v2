@@ -20,8 +20,8 @@ export abstract class ListaConFiltros<T> {
   protected constructor(private readonly url: string) {}
 
   /** Pide la lista por primera vez, sin filtros. */
-  protected iniciar(): void {
-    this.cargar(true);
+  protected iniciar(textoInicial = ''): void {
+    this.cargar(true, textoInicial);
   }
 
   protected buscar(evento: Event, texto: string): void {
@@ -41,13 +41,14 @@ export abstract class ListaConFiltros<T> {
   /** Recibe la primera lista (sin filtros) para calcular las opciones de los filtros a partir de sus datos. */
   protected abstract calcularOpciones(datos: T[]): void;
 
-  private cargar(esCargaInicial: boolean): void {
+  private cargar(esCargaInicial: boolean, textoInicial = ''): void {
     this.cargado.set(false);
     this.http.get<T[]>(this.url, { params: this.filtros }).subscribe((datos) => {
       this.filas.set(datos);
       this.cargado.set(true);
       if (esCargaInicial) {
         this.calcularOpciones(datos);
+        if (textoInicial) this.filtrar('texto', textoInicial);
       }
     });
   }

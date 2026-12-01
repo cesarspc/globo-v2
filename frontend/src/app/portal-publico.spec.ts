@@ -1,20 +1,28 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 
 describe('Portal público', () => {
-  it('muestra el enlace "Iniciar sesión"', async () => {
+  it('lleva del buscador del inicio al listado filtrado sin pedir sesión', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     });
     const harness = await RouterTestingHarness.create('/');
-    TestBed.inject(HttpTestingController).expectOne('/api/interacciones').flush([]);
+    const http = TestBed.inject(HttpTestingController);
+    const inicio = harness.routeNativeElement!;
+    expect(inicio.querySelector('a[href="/convocatorias"]')?.textContent).toContain('Convocatorias vigentes');
+    inicio.querySelector<HTMLInputElement>('input[type="search"]')!.value = 'Bogotá';
+    inicio.querySelector('form')!.dispatchEvent(new Event('submit'));
     await harness.fixture.whenStable();
 
-    const enlace = harness.routeNativeElement!.querySelector('a[href="/login"]');
-    expect(enlace!.textContent).toContain('Iniciar sesión');
+    expect(TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams['texto']).toBe('Bogotá');
+    http.expectOne('/api/interacciones').flush([]);
+    http.expectOne((r) => r.url === '/api/interacciones' && r.params.get('texto') === 'Bogotá').flush([]);
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector<HTMLInputElement>('input[name="texto"]')!.value).toBe('Bogotá');
+    http.verify();
   });
 });

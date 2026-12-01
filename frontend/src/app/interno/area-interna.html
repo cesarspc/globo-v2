@@ -1,8 +1,70 @@
-<main class="contenido">
-  <h2 class="titulo-seccion">Área interna</h2>
-  <p>Bienvenido, {{ sesion.nombre() }}</p>
-  <div class="acciones">
-    <a mat-flat-button routerLink="/interno/registrar">Registrar interacción</a>
-    <button mat-stroked-button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
-  </div>
+<main class="tablero-interno">
+  <header class="encabezado-tablero">
+    <div>
+      <h1>Panel de trabajo</h1>
+      <p>Sesión iniciada como <strong>{{ sesion.nombre() }}</strong></p>
+    </div>
+    <button type="button" class="boton-portal" (click)="cerrarSesion()">Cerrar sesión</button>
+  </header>
+
+  <section class="bloque-tablero" aria-labelledby="titulo-acciones">
+    <h2 id="titulo-acciones">Acciones de trabajo</h2>
+    <div class="acciones-tablero">
+      <a class="accion-tablero accion-destacada" routerLink="/interno/registrar">
+        <span class="simbolo-accion simbolo-nuevo" aria-hidden="true"></span>
+        <span><strong>Registrar interacción</strong><small>Agrega una actividad de cooperación con sus aliados y entidades.</small></span>
+        <span class="flecha" aria-hidden="true"></span>
+      </a>
+      <a class="accion-tablero" routerLink="/interno/publicar-necesidad">
+        <span class="simbolo-accion simbolo-publicar" aria-hidden="true"></span>
+        <span><strong>Publicar necesidad</strong><small>Da a conocer qué apoyo busca el Distrito en el portal público.</small></span>
+        <span class="flecha" aria-hidden="true"></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="bloque-tablero" aria-labelledby="titulo-indicadores">
+    <div class="cabecera-bloque">
+      <h2 id="titulo-indicadores">Cooperación en cifras</h2>
+      <a routerLink="/resumen">Ver resumen <span class="flecha" aria-hidden="true"></span></a>
+    </div>
+    @if (indicadores(); as cifras) {
+      <dl class="cifras-tablero">
+        @for (cifra of cifras; track cifra.nombre) {
+          <div><dt>{{ cifra.nombre }}</dt><dd>{{ cifra.valor }}</dd></div>
+        }
+      </dl>
+    } @else {
+      <p class="estado-tablero" role="status">
+        {{ indicadores() === null ? 'No se pudieron cargar los indicadores.' : 'Cargando indicadores…' }}
+      </p>
+    }
+  </section>
+
+  <section class="bloque-tablero" aria-labelledby="titulo-actividad">
+    <div class="cabecera-bloque">
+      <h2 id="titulo-actividad">Últimas interacciones registradas</h2>
+      <a routerLink="/interacciones">Ver interacciones <span class="flecha" aria-hidden="true"></span></a>
+    </div>
+    @if (actividad(); as interacciones) {
+      <ul class="actividad-tablero">
+        @for (interaccion of interacciones; track interaccion.codigo) {
+          <li>
+            <div>
+              <strong>{{ interaccion.nombre }}</strong>
+              <small>{{ interaccion.codigo }} · {{ interaccion.entidades[0]?.nombre || 'Distrito de Bogotá' }}</small>
+            </div>
+            <time [attr.datetime]="interaccion.fechaRegistro">{{ interaccion.fechaRegistro | date:'dd/MM/yyyy' }}</time>
+            <span class="estado-interaccion" [class.estado-vigente]="interaccion.estado === 'VIGENTE'">{{ interaccion.estadoVisible }}</span>
+          </li>
+        } @empty {
+          <li class="estado-tablero">Aún no hay interacciones registradas.</li>
+        }
+      </ul>
+    } @else {
+      <p class="estado-tablero" role="status">
+        {{ actividad() === null ? 'No se pudieron cargar las interacciones recientes.' : 'Cargando actividad reciente…' }}
+      </p>
+    }
+  </section>
 </main>

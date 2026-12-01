@@ -1,7 +1,7 @@
 <form class="filtros" (submit)="buscar($event, cajaDeBusqueda.value)">
   <mat-form-field class="campo-busqueda">
     <mat-label>Buscar</mat-label>
-    <input matInput name="texto" #cajaDeBusqueda placeholder="Nombre, descripción, aliado, entidad…" />
+    <input matInput name="texto" #cajaDeBusqueda [value]="textoInicial" placeholder="Nombre, descripción, aliado, entidad…" />
   </mat-form-field>
   <button mat-flat-button type="submit">Buscar</button>
   <mat-form-field>

@@ -26,7 +26,8 @@ public class InteraccionesController {
                              @RequestParam(required = false) String pais,
                              @RequestParam(required = false) String programa,
                              @RequestParam(required = false) String aliado,
-                             @RequestParam(required = false) String texto) {
+                             @RequestParam(required = false) String texto,
+                             @RequestParam(required = false) Boolean esAplicacion) {
         Specification<Interaccion> filtro = Specification.unrestricted();
         if (texto != null) {
             String patron = PatronDeBusqueda.contiene(texto);
@@ -43,6 +44,9 @@ public class InteraccionesController {
         }
         if (estado != null) {
             filtro = filtro.and((i, consulta, cb) -> cb.equal(i.get("estado"), estado));
+        }
+        if (esAplicacion != null) {
+            filtro = filtro.and((i, consulta, cb) -> cb.equal(i.get("esAplicacion"), esAplicacion));
         }
         if (anio != null) {
             filtro = filtro.and((i, consulta, cb) -> cb.between(i.<LocalDate>get("fechaInicio"),

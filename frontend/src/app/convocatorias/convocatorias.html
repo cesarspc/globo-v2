@@ -1,0 +1,39 @@
+<main class="contenido">
+  <h1 class="titulo-seccion">Convocatorias vigentes</h1>
+  @if (error()) {
+    <p class="error" role="alert">No se pudieron cargar las convocatorias. Intenta recargar la página.</p>
+  } @else if (convocatorias(); as actividades) {
+    <ul class="lista-publicaciones">
+      @for (convocatoria of actividades; track convocatoria.codigo) {
+        <li>
+          <h3>{{ convocatoria.nombre }}</h3>
+          @if (convocatoria.descripcion) {
+            <p>{{ convocatoria.descripcion }}</p>
+          }
+          @if (convocatoria.aliados.length) {
+            <p>
+              <strong>Aliados</strong>
+              @for (aliado of convocatoria.aliados; track $index; let ultimo = $last) {
+                {{ aliado.nombre }} ({{ aliado.nacionalidad }}){{ ultimo ? '' : ' · ' }}
+              }
+            </p>
+          }
+          @if (convocatoria.fechaInicio; as inicio) {
+            <p><strong>Inicio</strong> <time [attr.datetime]="inicio">{{ inicio | date:'dd/MM/yyyy' }}</time></p>
+          }
+          @if (convocatoria.fechaFinalizacion; as fin) {
+            <p><strong>Finalización</strong> <time [attr.datetime]="fin">{{ fin | date:'dd/MM/yyyy' }}</time></p>
+          }
+          @if (convocatoria.enlacePostulacion; as enlace) {
+            <p><a [href]="enlace" [attr.aria-label]="'Postularme a ' + convocatoria.nombre">Postularme en el sitio externo</a></p>
+          }
+        </li>
+      }
+    </ul>
+    @if (actividades.length === 0) {
+      <p class="sin-resultados" role="status">No hay convocatorias vigentes.</p>
+    }
+  } @else {
+    <p role="status">Cargando convocatorias…</p>
+  }
+</main>

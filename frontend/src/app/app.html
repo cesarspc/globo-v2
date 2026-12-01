@@ -1,15 +1,73 @@
-<header class="banner">
-  <h1>GLOBO</h1>
-  <p>Sistema de Información Bogotá Global · Acción internacional de Bogotá</p>
-</header>
-<nav class="menu">
-  <a routerLink="/resumen" routerLinkActive="activo">Resumen</a>
-  <a routerLink="/mapa" routerLinkActive="activo">Mapa</a>
-  <a routerLink="/temas" routerLinkActive="activo">Temas de interés</a>
-  <a routerLink="/mis-convenios" routerLinkActive="activo">Mis convenios</a>
-  <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Interacciones</a>
-  <a routerLink="/aliados" routerLinkActive="activo">Aliados</a>
-  <a routerLink="/entidades" routerLinkActive="activo">Entidades</a>
-</nav>
-<router-outlet />
-<footer class="pie">GLOBO 2.0 · Prototipo · Hackathon de Innovación Bogotá 2026</footer>
+<a class="salto-contenido" href="#contenido-principal">Saltar al contenido</a>
+<div [class.entorno-interno]="esInterno()">
+  @if (esInterno()) {
+    <aside class="barra-interna">
+      <a class="marca marca-interna" routerLink="/interno">
+        <span class="marca-simbolo" aria-hidden="true"></span>
+        <span>GLOBO<small>Área interna</small></span>
+      </a>
+      <nav class="navegacion-interna" aria-label="Área interna">
+        <a routerLink="/interno" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Panel de trabajo</a>
+        <a routerLink="/interno/registrar" routerLinkActive="activo" ariaCurrentWhenActive="page">Registrar interacción</a>
+        <a routerLink="/interno/publicar-necesidad" routerLinkActive="activo" ariaCurrentWhenActive="page">Publicar necesidad</a>
+      </nav>
+      <div class="enlaces-internos">
+        <a routerLink="/">Ver portal ciudadano <span class="flecha" aria-hidden="true"></span></a>
+        @if (!esTablero()) {
+          <button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+        }
+      </div>
+    </aside>
+  } @else {
+    <header class="cabecera-portal">
+      <div class="marco barra-portal">
+        <a class="marca" routerLink="/">
+          <span class="marca-simbolo" aria-hidden="true"></span>
+          <span>GLOBO<small>Bogotá Global</small></span>
+        </a>
+        @if (!esLogin()) {
+          <nav class="navegacion-portal" aria-label="Portal ciudadano">
+            <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Inicio</a>
+            <div class="navegacion-modulos" (focusout)="cerrarModulosAlSalir($event)"
+              (keydown.escape)="menuAbierto.set(false); botonModulos.focus()">
+              <button type="button" #botonModulos (click)="menuAbierto.set(!menuAbierto())"
+                [attr.aria-expanded]="menuAbierto()" aria-controls="modulos-publicos">
+                Explorar <span class="chevron" aria-hidden="true"></span>
+              </button>
+              <div id="modulos-publicos" class="panel-modulos" [hidden]="!menuAbierto()">
+                @for (grupo of grupos; track grupo.nombre) {
+                  <div>
+                    <p>{{ grupo.nombre }}</p>
+                    <ul>
+                      @for (pagina of grupo.paginas; track pagina.ruta) {
+                        <li><a [routerLink]="pagina.ruta" routerLinkActive="activo"
+                          ariaCurrentWhenActive="page" (click)="menuAbierto.set(false)">{{ pagina.nombre }}</a></li>
+                      }
+                    </ul>
+                  </div>
+                }
+              </div>
+            </div>
+            <a routerLink="/convocatorias" routerLinkActive="activo" ariaCurrentWhenActive="page">Convocatorias</a>
+          </nav>
+          <a class="boton-portal acceso-servidores" [routerLink]="sesion.nombre() ? '/interno' : '/login'"
+            (click)="menuAbierto.set(false)">
+            {{ sesion.nombre() ? 'Área interna' : 'Acceso servidores públicos' }} <span class="flecha" aria-hidden="true"></span>
+          </a>
+        } @else {
+          <a class="boton-portal acceso-servidores" routerLink="/">Volver al portal</a>
+        }
+      </div>
+    </header>
+  }
+  <div id="contenido-principal" [class.vista-interna]="esInterno()" tabindex="-1">
+    <router-outlet />
+  </div>
+  @if (!esInterno()) {
+    <footer class="pie pie-portal marco">
+      <strong>GLOBO · Bogotá Global</strong>
+      <span>Sistema de Información Bogotá Global</span>
+      <span>Prototipo · Hackathon Bogotá 2026</span>
+    </footer>
+  }
+</div>

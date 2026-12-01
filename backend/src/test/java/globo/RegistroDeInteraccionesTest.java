@@ -149,6 +149,22 @@ class RegistroDeInteraccionesTest {
 
     @Test
     @Transactional
+    void publicaElEnlaceOpcionalDeUnaConvocatoriaYRechazaEsquemasDistintosDeHttp() throws Exception {
+        String datos = cuerpoValido();
+        String sinCierre = datos.substring(0, datos.length() - 1);
+        registrar(sinCierre + ",\"enlacePostulacion\":\"javascript:alert(1)\"}")
+                .andExpect(status().isBadRequest());
+        String enlace = "https://example.org/convocatorias/curso";
+        String codigo = JsonPath.read(contenido(registrar(sinCierre + ",\"enlacePostulacion\":\""
+                + enlace + "\"}").andExpect(status().isCreated())), "$.codigo");
+        String lista = mvc.perform(get("/api/interacciones?esAplicacion=true&estado=VIGENTE"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(UTF_8);
+        List<String> enlaces = JsonPath.read(lista, "$[?(@.codigo == '" + codigo + "')].enlacePostulacion");
+        assertThat(enlaces).containsExactly(enlace);
+    }
+
+    @Test
+    @Transactional
     void rechazaCon400LosCamposObligatoriosVaciosConMensajesEnEspanolYNoGuardaNada() throws Exception {
         int antes = cuantasInteracciones();
 

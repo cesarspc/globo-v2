@@ -29,7 +29,7 @@ describe('Área interna', () => {
     pantalla.querySelector('form')!.dispatchEvent(new Event('submit'));
   }
 
-  it('al enviar usuario y contraseña correctos, muestra el área interna con el nombre del usuario', async () => {
+  it('al iniciar sesión muestra las acciones antes de los indicadores y la actividad reciente', async () => {
     const harness = await RouterTestingHarness.create('/login');
 
     enviarFormulario(harness, 'servidor.demo', 'globo2026');
@@ -39,7 +39,22 @@ describe('Área interna', () => {
     await harness.fixture.whenStable();
 
     expect(router.url).toBe('/interno');
-    expect(harness.routeNativeElement!.textContent).toContain('Servidor Demo');
+    http.expectOne('/api/indicadores').flush({
+      totalInteracciones: 50, interaccionesVigentes: 12, aliados: 32, entidades: 20,
+    });
+    http.expectOne('/api/interacciones').flush([
+      { codigo: '2026-0001', fechaRegistro: '2026-01-01', nombre: 'Convenio antiguo', estado: 'TERMINADO', entidades: [] },
+      { codigo: '2026-0002', fechaRegistro: '2026-08-01', nombre: 'Convenio reciente', estado: 'VIGENTE', entidades: [] },
+    ]);
+    harness.detectChanges();
+
+    const tablero = harness.routeNativeElement!;
+    expect(tablero.textContent).toContain('Servidor Demo');
+    expect([...tablero.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      'Acciones de trabajo', 'Cooperación en cifras', 'Últimas interacciones registradas',
+    ]);
+    expect(tablero.querySelector('.cifras-tablero dd')?.textContent).toBe('50');
+    expect(tablero.querySelector('.actividad-tablero strong')?.textContent).toBe('Convenio reciente');
   });
 
   it('muestra un mensaje de error en español cuando las credenciales son incorrectas y no entra', async () => {
@@ -142,6 +157,14 @@ describe('Área interna', () => {
   it('sin sesión, abrir el formulario lleva a iniciar sesión', async () => {
     await RouterTestingHarness.create('/interno/registrar');
 
-    expect(router.url).toBe('/login');
+    expect(router.parseUrl(router.url).queryParams['destino']).toBe('/interno/registrar');
+  });
+
+  it('después de iniciar sesión retoma la publicación solicitada', async () => {
+    const harness = await RouterTestingHarness.create('/interno/publicar-necesidad');
+    enviarFormulario(harness, 'servidor.demo', 'globo2026');
+    http.expectOne('/api/sesion').flush({ token: 'token-de-prueba', nombre: 'Servidor Demo' });
+    await harness.fixture.whenStable();
+    expect(router.url).toBe('/interno/publicar-necesidad');
   });
 });

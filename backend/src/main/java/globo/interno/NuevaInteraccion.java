@@ -12,4 +12,5 @@ record NuevaInteraccion(String nombre, String descripcion, String tipoAccion, St
                         BigDecimal valorContrapartida, String monedaContrapartida,
                         String objetivoPdd, String estrategiaPd, String politicaPublica, String programa,
                         String ods, Integer aliadoDosId, Integer aliadoTresId, Integer entidadDosId,
-                        Integer entidadTresId, String aporteNoMonetarioAliado, String aporteNoMonetarioEntidad) {}
+                        Integer entidadTresId, String aporteNoMonetarioAliado, String aporteNoMonetarioEntidad,
+                        String enlacePostulacion) {}

@@ -1,5 +1,5 @@
 <main class="contenido">
-  <h2 class="titulo-seccion">Registrar interacción</h2>
+  <h1 class="titulo-seccion">Registrar interacción</h1>
 
   @if (codigoRegistrado()) {
     <p class="exito" role="status">Interacción registrada con el código {{ codigoRegistrado() }}</p>
@@ -55,6 +55,12 @@
       <input type="checkbox" formControlName="esAplicacion" name="esAplicacion" />
       Es una convocatoria (becas, cursos, laboratorios…)
     </label>
+    @if (formulario.controls.esAplicacion.value) {
+      <mat-form-field class="ancho-completo">
+        <mat-label>Enlace externo de postulación (opcional)</mat-label>
+        <input matInput type="url" formControlName="enlacePostulacion" name="enlacePostulacion" maxlength="2000" />
+      </mat-form-field>
+    }
 
     <mat-form-field>
       <mat-label>Fecha de inicio</mat-label>

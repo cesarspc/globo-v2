@@ -33,6 +33,7 @@ public class Interaccion {
     private String descripcion;
     @Convert(converter = NumericBooleanConverter.class)
     private Boolean esAplicacion;
+    private String enlacePostulacion;
     private String reembolsable;
     private String tipoInstrumento;
     private BigDecimal valorAporteAliado;

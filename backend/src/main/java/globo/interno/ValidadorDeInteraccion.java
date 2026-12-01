@@ -1,6 +1,8 @@
 package globo.interno;
 
 import java.math.BigDecimal;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -60,6 +62,7 @@ public class ValidadorDeInteraccion {
         validarOpcion(errores, n.tipoAccion(), Catalogos.TIPOS_ACCION, "El tipo de acción");
         validarOpcion(errores, n.tipoColaboracion(), Catalogos.TIPOS_COLABORACION, "El tipo de colaboración");
         validarOpcion(errores, n.estado(), Catalogos.ESTADOS, "El estado");
+        validarEnlace(errores, n);
         validarOpcionOpcional(errores, n.tipoInstrumento(), Catalogos.TIPOS_INSTRUMENTO, "El tipo de instrumento");
         validarOpcionOpcional(errores, n.formalizacionLegal(), Catalogos.FORMALIZACIONES, "La formalización legal");
         validarOpcionOpcional(errores, n.reembolsable(), Catalogos.REEMBOLSABLES, "El valor de reembolsable");
@@ -74,6 +77,31 @@ public class ValidadorDeInteraccion {
         validarGrupo(errores, "aliado", n.aliadoId(), n.aliadoDosId(), n.aliadoTresId(), TEXTOS_ALIADOS);
         validarGrupo(errores, "entidad", n.entidadId(), n.entidadDosId(), n.entidadTresId(), TEXTOS_ENTIDADES);
         return errores;
+    }
+
+    private void validarEnlace(List<String> errores, NuevaInteraccion interaccion) {
+        String enlace = interaccion.enlacePostulacion();
+        if (enlace == null || enlace.isBlank()) {
+            return;
+        }
+        if (!Boolean.TRUE.equals(interaccion.esAplicacion())) {
+            errores.add("El enlace de postulación solo se permite en convocatorias");
+        } else if (!esEnlaceWeb(enlace.trim())) {
+            errores.add("El enlace de postulación debe ser una URL http o https de hasta 2000 caracteres");
+        }
+    }
+
+    private boolean esEnlaceWeb(String enlace) {
+        if (enlace.length() > 2000) {
+            return false;
+        }
+        try {
+            URI uri = new URI(enlace);
+            return uri.getHost() != null && uri.getUserInfo() == null
+                    && ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()));
+        } catch (URISyntaxException invalida) {
+            return false;
+        }
     }
 
     private void validarOpcion(List<String> errores, String valor, List<String> permitidos, String campo) {

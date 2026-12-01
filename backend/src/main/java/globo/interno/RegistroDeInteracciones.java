@@ -50,12 +50,12 @@ public class RegistroDeInteracciones {
                         + "valor_aporte_aliado, moneda_aporte_aliado, valor_aporte_aliado_cop, valor_contrapartida, "
                         + "moneda_contrapartida, valor_contrapartida_cop, valor_total, objetivo_pdd, "
                         + "estrategia_pd, politica_publica, programa, ods, aporte_no_monetario_aliado, "
-                        + "aporte_no_monetario_entidad) "
+                        + "aporte_no_monetario_entidad, enlace_postulacion) "
                         + "VALUES (:codigo, :hoy, :responsable, :acompanamiento, :tipoAccion, :tipoColaboracion, "
                         + ":nombre, :descripcion, :esAplicacion, :estado, :inicio, :fin, :instrumento, "
                         + ":formalizacion, :reembolsable, :comentarios, :valorAliado, :monedaAliado, "
                         + ":copAliado, :valorContrapartida, :monedaContrapartida, :copContrapartida, :total, :objetivo, "
-                        + ":estrategia, :politica, :programa, :ods, :noMonetarioAliado, :noMonetarioEntidad)")
+                        + ":estrategia, :politica, :programa, :ods, :noMonetarioAliado, :noMonetarioEntidad, :enlace)")
                 .param("codigo", codigo)
                 .param("hoy", LocalDate.now())
                 .param("responsable", responsable)
@@ -89,6 +89,7 @@ public class RegistroDeInteracciones {
                 .param("ods", Catalogos.oPorDefecto(nueva.ods(), PlanDeDesarrollo.ODS_POR_DEFECTO))
                 .param("noMonetarioAliado", textoONulo(nueva.aporteNoMonetarioAliado()), Types.VARCHAR)
                 .param("noMonetarioEntidad", textoONulo(nueva.aporteNoMonetarioEntidad()), Types.VARCHAR)
+                .param("enlace", textoONulo(nueva.enlacePostulacion()), Types.VARCHAR)
                 .update();
         vincular("interaccion_aliado", "aliado_id", codigo,
                 nueva.aliadoId(), nueva.aliadoDosId(), nueva.aliadoTresId());

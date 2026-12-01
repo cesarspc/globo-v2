@@ -1,17 +1,37 @@
-<main class="contenido contenido-angosto">
-  <h2 class="titulo-seccion">Iniciar sesión</h2>
-  <form class="formulario-sesion" (submit)="entrar($event, usuario.value, clave.value)">
-    <mat-form-field>
-      <mat-label>Usuario</mat-label>
-      <input matInput name="usuario" #usuario autocomplete="username" />
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>Contraseña</mat-label>
-      <input matInput type="password" name="clave" #clave autocomplete="current-password" />
-    </mat-form-field>
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
-    <button mat-flat-button type="submit">Entrar</button>
-  </form>
+<main class="marco entrada-interna">
+  <aside class="entrada-foto">
+    <img src="bogota-guadalupe.webp" width="1440" height="765" alt="" />
+    <div>
+      <strong>Cooperación para Bogotá<span>.</span></strong>
+      <p>Registra interacciones internacionales y publica las necesidades del Distrito.</p>
+    </div>
+  </aside>
+  <div class="entrada-formulario">
+    <h1>Iniciar sesión</h1>
+    <p>Acceso para servidores públicos con credenciales institucionales de GLOBO.</p>
+    <form class="formulario-sesion" (submit)="entrar($event, usuario.value, clave.value)">
+      <mat-form-field appearance="outline">
+        <mat-label>Usuario</mat-label>
+        <input matInput name="usuario" #usuario autocomplete="username" required autocapitalize="none" spellcheck="false" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Contraseña</mat-label>
+        <input matInput [type]="verClave() ? 'text' : 'password'" name="clave" #clave autocomplete="current-password" required />
+        <button matSuffix type="button" class="boton-clave" (click)="verClave.set(!verClave())">
+          {{ verClave() ? 'Ocultar' : 'Mostrar' }}
+        </button>
+      </mat-form-field>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <button class="boton-portal boton-principal entrada-submit" type="submit" [disabled]="entrando()">
+        {{ entrando() ? 'Entrando…' : 'Entrar al área interna' }}
+        <span class="flecha" aria-hidden="true"></span>
+      </button>
+    </form>
+    <div class="entrada-alternativa">
+      <p>La información pública se puede consultar sin iniciar sesión.</p>
+      <a routerLink="/">Ir al portal ciudadano <span class="flecha" aria-hidden="true"></span></a>
+    </div>
+  </div>
 </main>

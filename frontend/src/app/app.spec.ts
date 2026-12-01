@@ -6,18 +6,21 @@ import { App } from './app';
 import { routes } from './app.routes';
 
 describe('App', () => {
-  it('muestra el banner de GLOBO', async () => {
+  it('identifica GLOBO y ofrece el acceso institucional en el portal', async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient()],
     }).compileComponents();
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain('GLOBO');
+    const pagina: HTMLElement = fixture.nativeElement;
+    expect(pagina.querySelector('.marca')?.textContent).toContain('GLOBO');
+    const acceso = pagina.querySelector('a[href="/login"]');
+    expect(acceso?.textContent).toContain('Acceso servidores públicos');
   });
 
-  it('el menú debajo del banner lleva de "Interacciones" a "Aliados" y de vuelta', async () => {
+  it('el menú Explorar lleva de "Interacciones" a "Aliados" y de vuelta', async () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
@@ -26,23 +29,48 @@ describe('App', () => {
     const router = TestBed.inject(Router);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     const enlace = (texto: string) =>
       Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) => a.textContent!.includes(texto))!;
 
-    expect(el.querySelector('header.banner + nav')).not.toBeNull(); // el menú va justo debajo del banner
+    expect(el.querySelector('.navegacion-modulos button')?.getAttribute('aria-expanded')).toBe('true');
 
     enlace('Aliados').click();
     await fixture.whenStable();
     expect(router.url).toBe('/aliados');
     expect(el.querySelector('app-lista-aliados')).not.toBeNull();
 
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     enlace('Interacciones').click();
     await fixture.whenStable();
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/interacciones');
     expect(el.querySelector('app-lista-interacciones')).not.toBeNull();
   });
 
-  it('el menú debajo del banner lleva a "Entidades" y de vuelta a "Interacciones"', async () => {
+  it('cierra Explorar cuando el foco pasa al siguiente control de la cabecera', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter(routes), provideHttpClient()],
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const pagina: HTMLElement = fixture.nativeElement;
+    const boton = pagina.querySelector<HTMLButtonElement>('.navegacion-modulos button')!;
+    boton.click();
+    await fixture.whenStable();
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
+
+    const modulo = pagina.querySelector('#modulos-publicos a')!;
+    const siguiente = pagina.querySelector('.navegacion-portal > a[href="/convocatorias"]')!;
+    modulo.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: siguiente }));
+    await fixture.whenStable();
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('el menú Explorar lleva a "Entidades" y de vuelta a "Interacciones"', async () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
@@ -51,6 +79,8 @@ describe('App', () => {
     const router = TestBed.inject(Router);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     const enlace = (texto: string) =>
       Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) => a.textContent!.includes(texto))!;
 
@@ -59,9 +89,11 @@ describe('App', () => {
     expect(router.url).toBe('/entidades');
     expect(el.querySelector('app-lista-entidades')).not.toBeNull();
 
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     enlace('Interacciones').click();
     await fixture.whenStable();
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/interacciones');
     expect(el.querySelector('app-lista-interacciones')).not.toBeNull();
   });
 
@@ -74,6 +106,8 @@ describe('App', () => {
     const router = TestBed.inject(Router);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     const enlace = (texto: string) =>
       Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) => a.textContent!.includes(texto))!;
 
@@ -82,9 +116,11 @@ describe('App', () => {
     expect(router.url).toBe('/resumen');
     expect(el.querySelector('app-resumen')).not.toBeNull();
 
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     enlace('Interacciones').click();
     await fixture.whenStable();
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/interacciones');
     expect(el.querySelector('app-lista-interacciones')).not.toBeNull();
   });
 
@@ -97,6 +133,8 @@ describe('App', () => {
     const router = TestBed.inject(Router);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     const enlace = (texto: string) =>
       Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) => a.textContent!.includes(texto))!;
 
@@ -105,9 +143,11 @@ describe('App', () => {
     expect(router.url).toBe('/mapa');
     expect(el.querySelector('app-mapa')).not.toBeNull();
 
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     enlace('Interacciones').click();
     await fixture.whenStable();
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/interacciones');
     expect(el.querySelector('app-lista-interacciones')).not.toBeNull();
   });
 
@@ -120,6 +160,8 @@ describe('App', () => {
     const router = TestBed.inject(Router);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     const enlace = Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) =>
       a.textContent!.includes('Temas de interés'),
     )!;
@@ -140,6 +182,8 @@ describe('App', () => {
     const router = TestBed.inject(Router);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('.navegacion-modulos button')!.click();
+    await fixture.whenStable();
     const enlace = Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a')).find((a) =>
       a.textContent!.includes('Mis convenios'),
     )!;
