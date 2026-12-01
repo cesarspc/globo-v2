@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment: &env-backend
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: node:24
+    working_dir: /app
+    command: sh -c "npm install --no-audit --no-fund && npx ng serve --host 0.0.0.0 --proxy-config proxy.conf.json"
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./frontend:/app
+      - node-modules:/app/node_modules
+    depends_on:
+      - backend
+
+  # Corre las pruebas del frontend: docker compose run --rm pruebas-frontend
+  pruebas-frontend:
+    image: node:24
+    profiles: ["pruebas"]
+    working_dir: /app
+    command: sh -c "npm install --no-audit --no-fund && npx ng test --watch=false"
+    volumes:
+      - ./frontend:/app
+      - node-modules:/app/node_modules
+
+  # Corre las pruebas del backend con JDK 25: docker compose run --rm pruebas-backend
+  pruebas-backend:
+    image: eclipse-temurin:25-jdk
+    profiles: ["pruebas"]
+    working_dir: /app
+    command: ["./mvnw", "-q", "test"]
+    environment: *env-backend
+    volumes:
+      - ./backend:/app
+      - maven-repo:/root/.m2
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  maven-repo:
+  node-modules:

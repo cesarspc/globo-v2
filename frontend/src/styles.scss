@@ -1,0 +1,103 @@
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme((
+    color: mat.$orange-palette,
+    typography: Roboto,
+    density: 0,
+  ));
+}
+
+body {
+  margin: 0;
+  background: #f5f5f5;
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+}
+
+.banner {
+  background: linear-gradient(90deg, #f05a28, #e30613);
+  color: #fff;
+  padding: 24px 32px;
+
+  h1 { margin: 0; font-size: 2.2rem; letter-spacing: 2px; }
+  p { margin: 4px 0 0; opacity: 0.9; }
+}
+
+.contenido {
+  margin: 24px 32px;
+  padding: 16px 24px;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.titulo-seccion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.3rem;
+  margin: 0 0 16px;
+
+  &::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    background: #f05a28;
+  }
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.tabla {
+  overflow-x: auto;
+
+  td { white-space: pre-line; vertical-align: top; padding: 8px 12px; min-width: 120px; }
+  th { white-space: nowrap; padding: 8px 12px; }
+  .mat-column-aliados, .mat-column-entidades, .mat-column-nombre,
+  .mat-column-descripcion, .mat-column-comentarios,
+  .mat-column-objetivoPdd, .mat-column-estrategiaPd, .mat-column-politicaPublica,
+  .mat-column-programa { min-width: 260px; }
+}
+
+.encabezado-seccion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .titulo-seccion { margin: 0 0 16px; }
+  a { color: #f05a28; font-weight: 500; }
+}
+
+.contenido-angosto { max-width: 420px; }
+
+.formulario-sesion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.error { color: #b3261e; margin: 0 0 8px; }
+
+.campo-busqueda { min-width: 320px; }
+.filtros button { align-self: center; margin-bottom: 20px; }
+.sin-resultados { color: #555; font-style: italic; }
+
+.menu {
+  display: flex;
+  gap: 24px;
+  padding: 12px 32px;
+  background: #fff;
+  border-bottom: 1px solid #ddd;
+
+  a {
+    color: #555;
+    text-decoration: none;
+    padding-bottom: 4px;
+    border-bottom: 3px solid transparent;
+    font-weight: 500;
+  }
+  a.activo { color: #f05a28; border-bottom-color: #f05a28; }
+}

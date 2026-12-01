@@ -1,0 +1,45 @@
+<main class="contenido">
+  <h2 class="titulo-seccion">Aliados</h2>
+  <form class="filtros" (submit)="buscar($event, cajaDeBusqueda.value)">
+    <mat-form-field class="campo-busqueda">
+      <mat-label>Buscar</mat-label>
+      <input matInput name="texto" #cajaDeBusqueda placeholder="Nombre del aliado…" />
+    </mat-form-field>
+    <button mat-flat-button type="submit">Buscar</button>
+    <mat-form-field>
+      <mat-label>País</mat-label>
+      <select matNativeControl name="pais" #pais (change)="filtrar('pais', pais.value)">
+        <option value="">Todos</option>
+        @for (opcion of opciones()['pais']; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Naturaleza</mat-label>
+      <select matNativeControl name="naturaleza" #naturaleza (change)="filtrar('naturaleza', naturaleza.value)">
+        <option value="">Todas</option>
+        @for (opcion of opciones()['naturaleza']; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+  </form>
+
+  @if (cargado() && aliados().length === 0) {
+    <p class="sin-resultados">No se encontraron aliados</p>
+  }
+
+  <div class="tabla">
+    <table mat-table [dataSource]="aliados()">
+      @for (columna of columnas; track columna.id) {
+        <ng-container [matColumnDef]="columna.id">
+          <th mat-header-cell *matHeaderCellDef>{{ columna.titulo }}</th>
+          <td mat-cell *matCellDef="let fila">{{ fila[columna.id] }}</td>
+        </ng-container>
+      }
+      <tr mat-header-row *matHeaderRowDef="ids"></tr>
+      <tr mat-row *matRowDef="let fila; columns: ids"></tr>
+    </table>
+  </div>
+</main>

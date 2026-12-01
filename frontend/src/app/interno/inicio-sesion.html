@@ -1,0 +1,17 @@
+<main class="contenido contenido-angosto">
+  <h2 class="titulo-seccion">Iniciar sesión</h2>
+  <form class="formulario-sesion" (submit)="entrar($event, usuario.value, clave.value)">
+    <mat-form-field>
+      <mat-label>Usuario</mat-label>
+      <input matInput name="usuario" #usuario autocomplete="username" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Contraseña</mat-label>
+      <input matInput type="password" name="clave" #clave autocomplete="current-password" />
+    </mat-form-field>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <button mat-flat-button type="submit">Entrar</button>
+  </form>
+</main>
