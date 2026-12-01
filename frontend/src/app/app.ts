@@ -31,6 +31,7 @@ export class App {
       { nombre: 'Entidades', ruta: '/entidades' },
       { nombre: 'Temas de interés', ruta: '/temas' },
       { nombre: 'Reportes', ruta: '/reportes' },
+      { nombre: 'Reportes publicados', ruta: '/reportes-publicados' },
     ] },
     { nombre: 'Oportunidades', paginas: [
       { nombre: 'Convocatorias', ruta: '/convocatorias' },

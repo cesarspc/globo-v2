@@ -1,0 +1,26 @@
+<main class="contenido">
+  <h1 class="titulo-seccion">Reportes publicados</h1>
+  <form class="filtros" aria-label="Filtrar reportes publicados" (submit)="$event.preventDefault()">
+    <mat-form-field>
+      <mat-label>Categoría</mat-label>
+      <select matNativeControl name="categoria" #eleccion (change)="categoria.set(eleccion.value)">
+        <option value="">Todas</option>
+        @for (opcion of categorias(); track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </mat-form-field>
+  </form>
+  <ul class="lista-publicaciones">
+    @for (reporte of reportes(); track reporte.enlace + reporte.fecha + reporte.titulo) {
+      <li>
+        <h3>{{ reporte.titulo }}</h3>
+        @if (reporte.descripcion) {
+          <p class="descripcion">{{ reporte.descripcion }}</p>
+        }
+        <p><strong>Publicado</strong> <time [attr.datetime]="reporte.fecha">{{ reporte.fecha | date:'dd/MM/yyyy' }}</time></p>
+        <p><a [routerLink]="reporte.destino" [attr.aria-label]="'Ver el reporte ' + reporte.titulo">Ver el reporte</a></p>
+      </li>
+    }
+  </ul>
+</main>

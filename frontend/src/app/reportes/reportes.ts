@@ -1,9 +1,11 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DibujanteDeGraficas, Grafica } from '../graficas/dibujante-de-graficas';
+import { Sesion } from '../interno/sesion';
 
 interface Opcion {
   clave: string;
@@ -49,7 +51,7 @@ const numeros = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
  */
 @Component({
   selector: 'app-reportes',
-  imports: [MatFormFieldModule, MatInputModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, RouterLink],
   templateUrl: './reportes.html',
 })
 export class Reportes {
@@ -57,11 +59,17 @@ export class Reportes {
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
   private readonly dibujante = inject(DibujanteDeGraficas);
+  protected readonly sesion = inject(Sesion);
   private readonly lienzo = viewChild<ElementRef<HTMLCanvasElement>>('lienzo');
 
   protected readonly opciones = signal<Opciones | null>(null);
   protected readonly reporte = signal<Reporte | null>(null);
   protected readonly error = signal(false);
+  /** Las categorías para publicar; solo se piden con la sesión iniciada. */
+  protected readonly categorias = signal<string[]>([]);
+  protected readonly publicado = signal(false);
+  /** Los motivos por los que el servidor no publicó el reporte. */
+  protected readonly erroresPublicacion = signal<string[]>([]);
   protected readonly eleccion = signal<Eleccion>(this.eleccionDelEnlace());
 
   /** Para cruzar se puede elegir cualquier característica menos la de la agrupación. */
@@ -124,6 +132,12 @@ export class Reportes {
       next: (opciones) => this.opciones.set(opciones),
       error: () => this.error.set(true),
     });
+    effect(() => {
+      if (this.sesion.nombre()) {
+        this.http.get<string[]>('/api/reportes-publicados/categorias')
+          .subscribe((categorias) => this.categorias.set(categorias));
+      }
+    });
     let primeraVez = true;
     effect((alCambiar) => {
       const parametros = this.parametros();
@@ -161,6 +175,21 @@ export class Reportes {
       if (clave === 'agrupacion' && nueva.cruce === valor) nueva.cruce = '';
       return nueva;
     });
+  }
+
+  /** Publica el reporte que está elegido en la página, con su título, categoría y descripción. */
+  protected publicar(evento: Event, titulo: string, categoria: string, descripcion: string): void {
+    evento.preventDefault();
+    const reporte: Record<string, string | number> = {};
+    for (const clave of ELECCIONES) {
+      const valor = this.eleccion()[clave];
+      if (valor) reporte[clave] = clave === 'anio' ? Number(valor) : valor;
+    }
+    this.http.post('/api/interno/reportes-publicados', { titulo, categoria, descripcion, reporte })
+      .subscribe({
+        next: () => this.publicado.set(true),
+        error: (respuesta: HttpErrorResponse) => this.erroresPublicacion.set(respuesta.error?.errores ?? []),
+      });
   }
 
   protected formatear(valor: number): string {

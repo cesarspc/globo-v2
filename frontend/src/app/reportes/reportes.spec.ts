@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { DibujanteDeGraficas, Grafica } from '../graficas/dibujante-de-graficas';
+import { Sesion } from '../interno/sesion';
 import { Reportes } from './reportes';
 
 /** El entorno de pruebas no dibuja gráficas: este dibujante falso solo anota qué se le pidió dibujar. */
@@ -259,6 +260,89 @@ describe('Reportes', () => {
     harness.detectChanges();
 
     expect(el.querySelector('.sin-resultados')!.textContent).toContain('No hay interacciones con estos filtros');
+  });
+
+  it('la opción "Publicar este reporte" solo aparece con la sesión iniciada', async () => {
+    const sinSesion = await abrir();
+    expect(sinSesion.el.textContent).not.toContain('Publicar este reporte');
+
+    TestBed.inject(Sesion).nombre.set('Servidor demo');
+    sinSesion.harness.detectChanges();
+    expect(sinSesion.el.textContent).toContain('Publicar este reporte');
+  });
+
+  it('con sesión, el formulario de publicar ofrece título, las categorías que da el servidor y descripción', async () => {
+    const { harness, el } = await abrir();
+    // Sin sesión no se piden las categorías: nadie las va a usar.
+    http.expectNone('/api/reportes-publicados/categorias');
+
+    TestBed.inject(Sesion).nombre.set('Servidor demo');
+    await harness.fixture.whenStable();
+    http.expectOne('/api/reportes-publicados/categorias').flush(['Educación', 'Salud']);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const formulario = el.querySelector<HTMLFormElement>('form.formulario-publicar')!;
+    expect(formulario.querySelector<HTMLInputElement>('input[name="titulo"]')!.maxLength).toBe(250);
+    expect(Array.from(formulario.querySelectorAll('select[name="categoria"] option')).map((o) => o.textContent!.trim()))
+      .toEqual(['Elige una categoría', 'Educación', 'Salud']);
+    expect(formulario.querySelector<HTMLTextAreaElement>('textarea[name="descripcion"]')!.maxLength).toBe(2000);
+    expect(formulario.querySelector('button[type="submit"]')!.textContent!.trim()).toBe('Publicar');
+  });
+
+  it('al publicar, envía el reporte armado con título, categoría y descripción, y confirma con un enlace a Reportes publicados', async () => {
+    TestBed.inject(Sesion).nombre.set('Servidor demo');
+    const { harness, el } = await abrir();
+    http.expectOne('/api/reportes-publicados/categorias').flush(['Educación', 'Salud']);
+    elegir(el, 'cruce', 'administracion');
+    elegir(el, 'anio', '2025');
+    await harness.fixture.whenStable();
+    http.expectOne((r) => r.url === '/api/reportes').flush(estadoPorAdministracion);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const formulario = el.querySelector<HTMLFormElement>('form.formulario-publicar')!;
+    formulario.querySelector<HTMLInputElement>('input[name="titulo"]')!.value = 'Cooperación en 2025';
+    formulario.querySelector<HTMLSelectElement>('select[name="categoria"]')!.value = 'Educación';
+    formulario.querySelector<HTMLTextAreaElement>('textarea[name="descripcion"]')!.value = 'Lo que se movilizó.';
+    formulario.dispatchEvent(new Event('submit'));
+
+    const publicacion = http.expectOne('/api/interno/reportes-publicados');
+    expect(publicacion.request.method).toBe('POST');
+    // El reporte que está elegido en la página; el año va como número.
+    expect(publicacion.request.body).toEqual({
+      titulo: 'Cooperación en 2025',
+      categoria: 'Educación',
+      descripcion: 'Lo que se movilizó.',
+      reporte: { agrupacion: 'anio', cruce: 'administracion', medida: 'interacciones', anio: 2025 },
+    });
+    publicacion.flush(null, { status: 201, statusText: 'Created' });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(el.querySelector('.publicar-reporte [role="status"]')!.textContent).toContain('Reporte publicado.');
+    expect(enlace(el, 'Ver reportes publicados').getAttribute('href')).toBe('/reportes-publicados');
+  });
+
+  it('si el servidor rechaza la publicación, muestra su mensaje en español', async () => {
+    TestBed.inject(Sesion).nombre.set('Servidor demo');
+    const { harness, el } = await abrir();
+    http.expectOne('/api/reportes-publicados/categorias').flush(['Educación']);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    el.querySelector<HTMLFormElement>('form.formulario-publicar')!.dispatchEvent(new Event('submit'));
+    http.expectOne('/api/interno/reportes-publicados').flush(
+      { errores: ['El título es obligatorio.', 'La categoría es obligatoria.'] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const aviso = el.querySelector('.publicar-reporte [role="alert"]')!;
+    expect(Array.from(aviso.querySelectorAll('li')).map((li) => li.textContent!.trim()))
+      .toEqual(['El título es obligatorio.', 'La categoría es obligatoria.']);
+    expect(el.querySelector('.publicar-reporte')!.textContent).not.toContain('Reporte publicado.');
   });
 
   it('si el servidor falla avisa que no se pudo armar el reporte', async () => {

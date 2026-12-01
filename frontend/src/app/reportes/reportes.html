@@ -82,6 +82,45 @@
     <p role="status">Armando el reporte…</p>
   }
 
+  @if (sesion.nombre()) {
+    <section class="publicar-reporte" aria-labelledby="titulo-publicar">
+      <h2 id="titulo-publicar">Publicar este reporte</h2>
+      <form class="formulario-publicar"
+        (submit)="publicar($event, tituloPublicacion.value, categoriaPublicacion.value, descripcionPublicacion.value)">
+        <mat-form-field>
+          <mat-label>Título</mat-label>
+          <input matInput name="titulo" #tituloPublicacion maxlength="250" required />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Categoría</mat-label>
+          <select matNativeControl name="categoria" #categoriaPublicacion required>
+            <option value="">Elige una categoría</option>
+            @for (categoria of categorias(); track categoria) {
+              <option [value]="categoria">{{ categoria }}</option>
+            }
+          </select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Descripción (opcional)</mat-label>
+          <textarea matInput name="descripcion" #descripcionPublicacion maxlength="2000" rows="3"></textarea>
+        </mat-form-field>
+        <button mat-flat-button type="submit">Publicar</button>
+      </form>
+      @if (erroresPublicacion().length > 0) {
+        <div class="error" role="alert">
+          <ul>
+            @for (error of erroresPublicacion(); track error) {
+              <li>{{ error }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @if (publicado()) {
+        <p role="status">Reporte publicado. <a routerLink="/reportes-publicados">Ver reportes publicados</a></p>
+      }
+    </section>
+  }
+
   <section class="grafica resultado-reporte" [hidden]="!grafica()" aria-live="polite">
     @if (grafica(); as g) {
       <h2 class="titulo-grafica">{{ g.titulo }}</h2>

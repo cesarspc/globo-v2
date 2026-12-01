@@ -187,7 +187,7 @@ public class ServicioDeReportes {
                 .toList();
 
         return new Reporte(agrupacion.etiqueta(), cruce == null ? null : cruce.etiqueta(), medida.etiqueta(),
-                columnasOrdenadas, filas, enlace(peticion, claveCruce));
+                columnasOrdenadas, filas, enlace(peticion));
     }
 
     private record Celda(String grupo, String columna, BigDecimal valor) {}
@@ -240,10 +240,10 @@ public class ServicioDeReportes {
     }
 
     /** El enlace relativo a la página de Reportes con las mismas opciones. */
-    private static String enlace(Peticion p, String cruce) {
+    static String enlace(Peticion p) {
         UriComponentsBuilder enlace = UriComponentsBuilder.fromPath("/reportes")
                 .queryParam("agrupacion", p.agrupacion());
-        if (cruce != null) enlace.queryParam("cruce", cruce);
+        if (p.cruce() != null && !p.cruce().isBlank()) enlace.queryParam("cruce", p.cruce());
         enlace.queryParam("medida", p.medida());
         if (p.anio() != null) enlace.queryParam("anio", p.anio());
         if (p.estado() != null) enlace.queryParam("estado", p.estado());
