@@ -16,7 +16,7 @@ GLOBO 2.0 abre esa información a la ciudadanía, empresas, instituciones y soci
   - Los datos mock usan responsables ficticios ("Usuario enlace NN").
 - **Acceso:**
   - Las funciones para públicos externos (ciudadanía, empresas, instituciones, países) son públicas y no piden registro.
-  - Las herramientas internas (búsqueda de temas de interés y aspectos de mejora, registro de interacciones, noticias, comparaciones) piden usuario y contraseña.
+  - Las herramientas internas (búsqueda de temas de interés y aspectos de mejora, registro de interacciones, noticias) piden usuario y contraseña. Las comparaciones entre administraciones son parte del apartado público de Reportes.
 - **Datos:** no hay acceso a la base real de GLOBO 1.0. Tenemos un reporte exportado de mayo de 2026, que **no se versiona** porque contiene datos personales.
   - El prototipo usa **datos mock** con la estructura y los catálogos de ese reporte (ver DESIGN.md).
   - **Nunca se copian textos ni filas reales** a los datos mock.
@@ -26,7 +26,9 @@ GLOBO 2.0 abre esa información a la ciudadanía, empresas, instituciones y soci
 - **Reportes:**
   - Tanto ciudadanos como servidores públicos pueden armar todo tipo de reportes, de la forma más intuitiva posible.
   - El servidor público puede guardar un reporte y publicarlo en una categoría del portal, donde los ciudadanos lo consultan.
-  - **Reporte ciudadano (#12):** se agrupa por una característica (año, estado, tipo de colaboración, tipo de acción, entidad, sector, país del aliado u ODS) y se mide el número de interacciones o el valor total en pesos. Filtros: año, estado, entidad y país. Las agrupaciones y medidas se definen una sola vez en el backend. Una interacción con varias entidades o aliados cuenta en cada uno de sus grupos.
+  - **Un solo apartado de Reportes (#12 y #13 juntas), público:** se agrupa por una característica (año, administración, estado, tipo de colaboración, tipo de acción, entidad, sector, país del aliado u ODS) y, opcionalmente, se cruza con una segunda. Se mide el número de interacciones o el valor total en pesos. Filtros: año, estado, entidad y país. Las combinaciones sin interacciones van en 0. Una interacción con varias entidades o aliados cuenta en cada uno de sus grupos. Comparar administraciones es cruzar con "Administración"; por eso las comparaciones quedan públicas, como el resto del reporte.
+  - **Administraciones:** 2016-2019, 2020-2023 y 2024-2027, definidas una sola vez en el backend. Una interacción es de la administración en la que empezó.
+  - **Un servicio, dos consumidores:** `ServicioDeReportes` es el único lugar donde se definen las opciones y se hace la consulta. Lo usan la página (por `/api/reportes`) y el chatbot, como herramienta `armar_reporte` de la Messages API (`HerramientaDeReportes`; su definición también se publica en `/api/reportes/herramienta`). El chatbot nunca escribe SQL, y la página y el chatbot dan siempre las mismas cifras. Cada reporte trae un enlace que abre la página con lo elegido.
   - **Descargas:** CSV y JSON con los mismos datos que se ven. El CSV va en UTF-8 con BOM, separado por punto y coma y con pesos enteros, para que Excel en español lo abra bien.
 - **Registro de interacciones:** el servidor elige la entidad de la lista (el usuario mock no tiene una asignada) y solo puede elegir aliados y entidades que ya existen; crear nuevos queda para después. El código es `AAAA-NNNN`, consecutivo por año.
 - **Opciones de los desplegables** (tipo de acción, tipo de colaboración, estado…): se definen una sola vez en el backend, con los valores de DESIGN.md, y el formulario las pide de ahí. El servidor valida contra la misma lista.

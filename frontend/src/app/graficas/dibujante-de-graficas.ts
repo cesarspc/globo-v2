@@ -10,6 +10,8 @@ export interface Grafica {
   colores: string[];
   /** Qué miden los valores; por defecto, interacciones. */
   serie?: string;
+  /** Varias series (barras agrupadas, con leyenda). Si están, reemplazan a valores y colores. */
+  series?: { nombre: string; valores: number[]; color: string }[];
 }
 
 /**
@@ -32,13 +34,15 @@ export class DibujanteDeGraficas {
         type: rosca ? 'doughnut' : 'bar',
         data: {
           labels: grafica.etiquetas,
-          datasets: [{ label: grafica.serie ?? 'Interacciones', data: grafica.valores, backgroundColor: grafica.colores }],
+          datasets: grafica.series
+            ? grafica.series.map((s) => ({ label: s.nombre, data: s.valores, backgroundColor: s.color }))
+            : [{ label: grafica.serie ?? 'Interacciones', data: grafica.valores, backgroundColor: grafica.colores }],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           indexAxis: grafica.tipo === 'barras-horizontales' ? 'y' : 'x',
-          plugins: { legend: { display: rosca, position: 'bottom' } },
+          plugins: { legend: { display: rosca || !!grafica.series, position: 'bottom' } },
           scales: rosca ? {} : { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { beginAtZero: true, ticks: { precision: 0 } } },
         },
       }),

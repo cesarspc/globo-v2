@@ -47,7 +47,7 @@ class ReportesPublicosTest {
     }
 
     static List<Long> valores(String json) {
-        List<Number> numeros = JsonPath.read(json, "$.filas[*].valor");
+        List<Number> numeros = JsonPath.read(json, "$.filas[*].valores[0]");
         return numeros.stream().map(Number::longValue).toList();
     }
 
@@ -137,7 +137,131 @@ class ReportesPublicosTest {
                 String json = reporte("agrupacion", agrupacion, "medida", medida);
                 assertThat(grupos(json)).as(agrupacion + " " + medida).isNotEmpty();
             }
+            for (String cruce : agrupaciones) {
+                if (!cruce.equals(agrupacion)) {
+                    String json = reporte("agrupacion", agrupacion, "cruce", cruce);
+                    assertThat(grupos(json)).as(agrupacion + " por " + cruce).isNotEmpty();
+                }
+            }
         }
+    }
+
+    /** Una interacción de 2017 (TERMINADO) y otra de 2021 (VIGENTE), además de las 50 de 2024 a 2026. */
+    void insertarDeAdministracionesPasadas() {
+        jdbc.sql("INSERT INTO interaccion (codigo, fecha_registro, responsable, acompanamiento_cdri, tipo_accion, "
+                        + "tipo_colaboracion, nombre, es_aplicacion, estado, fecha_inicio) VALUES ('2017-9001', "
+                        + "DATE '2017-01-01', 'Usuario de prueba', 0, 'MISION', 'ALIANZAS', 'De 2017', 0, 'TERMINADO', "
+                        + "DATE '2017-05-01')").update();
+        jdbc.sql("INSERT INTO interaccion (codigo, fecha_registro, responsable, acompanamiento_cdri, tipo_accion, "
+                        + "tipo_colaboracion, nombre, es_aplicacion, estado, fecha_inicio) VALUES ('2021-9001', "
+                        + "DATE '2021-01-01', 'Usuario de prueba', 0, 'MISION', 'ALIANZAS', 'De 2021', 0, 'VIGENTE', "
+                        + "DATE '2021-12-31')").update();
+    }
+
+    @Test
+    void agruparPorAdministracionReuneLasInteraccionesDelPeriodoDeGobiernoEnQueEmpezaron() throws Exception {
+        // Los 50 datos mock empiezan entre 2024 y 2026: todos son de la administración 2024-2027.
+        String json = reporte("agrupacion", "administracion");
+
+        assertThat((String) JsonPath.read(json, "$.agrupacion")).isEqualTo("Administración");
+        assertThat(grupos(json)).containsExactly("2024-2027");
+        assertThat(valores(json)).containsExactly(50L);
+    }
+
+    @Test
+    @Transactional
+    void lasAdministracionesVanEnOrdenCronologicoYCadaFechaCaeEnSuPeriodo() throws Exception {
+        insertarDeAdministracionesPasadas();
+
+        String json = reporte("agrupacion", "administracion");
+
+        assertThat(grupos(json)).containsExactly("2016-2019", "2020-2023", "2024-2027");
+        assertThat(valores(json)).containsExactly(1L, 1L, 50L);
+    }
+
+    @Test
+    @Transactional
+    void alCruzarConLaAdministracionHayUnaColumnaPorPeriodoYLasCombinacionesVaciasVanEnCero() throws Exception {
+        insertarDeAdministracionesPasadas();
+
+        String json = reporte("agrupacion", "estado", "cruce", "administracion");
+
+        assertThat((String) JsonPath.read(json, "$.cruce")).isEqualTo("Administración");
+        List<String> columnas = JsonPath.read(json, "$.columnas");
+        assertThat(columnas).containsExactly("2016-2019", "2020-2023", "2024-2027");
+        // Mock: TERMINADO 24, VIGENTE 16, PROPUESTA 6 y NO ACEPTADO 4, todos en 2024-2027; más los dos insertados.
+        assertThat(grupos(json)).containsExactly(
+                "TERMINADO", "VIGENTE", "PROPUESTA APLICACION REU INTRODUCCION", "NO ACEPTADO");
+        List<List<Number>> valores = JsonPath.read(json, "$.filas[*].valores");
+        assertThat(valores.stream().map(fila -> fila.stream().map(Number::longValue).toList()).toList())
+                .containsExactly(List.of(1L, 0L, 24L), List.of(0L, 1L, 16L), List.of(0L, 0L, 6L), List.of(0L, 0L, 4L));
+    }
+
+    @Test
+    @Transactional
+    void alCruzarEntidadConSectorCadaEntidadQuedaSoloEnSuSector() throws Exception {
+        insertarEntidad("Entidad zz uno", "Sector zz A");
+        insertarEntidad("Entidad zz dos", "Sector zz B");
+        insertarInteraccion("2099-0001", "VIGENTE", null, null);
+        vincularEntidad("2099-0001", "Entidad zz uno", 1);
+        vincularEntidad("2099-0001", "Entidad zz dos", 2);
+
+        String json = reporte("agrupacion", "entidad", "cruce", "sector", "anio", "2030");
+
+        List<String> columnas = JsonPath.read(json, "$.columnas");
+        assertThat(columnas).containsExactly("Sector zz A", "Sector zz B");
+        // Empates: por nombre.
+        assertThat(grupos(json)).containsExactly("Entidad zz dos", "Entidad zz uno");
+        List<List<Number>> valores = JsonPath.read(json, "$.filas[*].valores");
+        assertThat(valores.stream().map(fila -> fila.stream().map(Number::longValue).toList()).toList())
+                .containsExactly(List.of(0L, 1L), List.of(1L, 0L));
+    }
+
+    @Test
+    void sinCruceHayUnaSolaColumnaConElNombreDeLaMedida() throws Exception {
+        String json = reporte("agrupacion", "estado", "medida", "valorTotal");
+
+        assertThat((Object) JsonPath.read(json, "$.cruce")).isNull();
+        List<String> columnas = JsonPath.read(json, "$.columnas");
+        assertThat(columnas).containsExactly("Valor total (COP)");
+    }
+
+    @Test
+    void cruzarUnaCaracteristicaConsigoMismaSeRechaza() throws Exception {
+        MockHttpServletResponse respuesta = pedir("agrupacion", "sector", "cruce", "sector");
+
+        assertThat(respuesta.getStatus()).isEqualTo(400);
+        List<String> errores = JsonPath.read(respuesta.getContentAsString(StandardCharsets.UTF_8), "$.errores");
+        assertThat(errores).containsExactly("Para cruzar hay que elegir una característica distinta de la agrupación.");
+    }
+
+    @Test
+    void elReporteTraeElEnlaceParaAbrirloArmadoEnLaPaginaDeReportes() throws Exception {
+        String json = reporte("agrupacion", "sector", "cruce", "administracion", "medida", "valorTotal",
+                "anio", "2025", "entidad", "Secretaría de Salud");
+
+        assertThat((String) JsonPath.read(json, "$.enlace")).isEqualTo("/reportes?agrupacion=sector"
+                + "&cruce=administracion&medida=valorTotal&anio=2025&entidad=Secretar%C3%ADa%20de%20Salud");
+        assertThat((String) JsonPath.read(reporte(), "$.enlace"))
+                .isEqualTo("/reportes?agrupacion=anio&medida=interacciones");
+    }
+
+    @Test
+    @Transactional
+    void elCsvDeUnReporteCruzadoTraeUnaColumnaPorCadaValor() throws Exception {
+        insertarDeAdministracionesPasadas();
+
+        MockHttpServletResponse respuesta = pedir("agrupacion", "estado", "cruce", "administracion",
+                "formato", "csv");
+
+        assertThat(respuesta.getHeader("Content-Disposition"))
+                .isEqualTo("attachment; filename=\"reporte-interacciones-por-estado-y-administracion.csv\"");
+        assertThat(new String(respuesta.getContentAsByteArray(), StandardCharsets.UTF_8)).isEqualTo("﻿"
+                + "Estado;2016-2019;2020-2023;2024-2027\r\n"
+                + "TERMINADO;1;0;24\r\n"
+                + "VIGENTE;0;1;16\r\n"
+                + "PROPUESTA APLICACION REU INTRODUCCION;0;0;6\r\n"
+                + "NO ACEPTADO;0;0;4\r\n");
     }
 
     @Test
@@ -234,7 +358,7 @@ class ReportesPublicosTest {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         List<String> agrupaciones = JsonPath.read(json, "$.agrupaciones[*].etiqueta");
-        assertThat(agrupaciones).containsExactly("Año de inicio", "Estado", "Tipo de colaboración", "Tipo de acción",
+        assertThat(agrupaciones).containsExactly("Año de inicio", "Administración", "Estado", "Tipo de colaboración", "Tipo de acción",
                 "Entidad", "Sector", "País del aliado", "ODS");
         List<String> medidas = JsonPath.read(json, "$.medidas[*].etiqueta");
         assertThat(medidas).containsExactly("Interacciones", "Valor total (COP)");

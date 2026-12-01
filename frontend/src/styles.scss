@@ -237,7 +237,13 @@ body {
   margin-bottom: 16px;
 }
 
-.resultado-reporte { max-width: 960px; }
+.resultado-reporte {
+  max-width: 1100px;
+
+  caption { padding: 4px 8px; text-align: left; color: var(--gris-texto); font-size: 0.85rem; }
+  tbody th { font-weight: 400; }
+  td { text-align: right; font-variant-numeric: tabular-nums; }
+}
 
 .tabla-datos {
   width: 100%;

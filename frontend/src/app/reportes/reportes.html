@@ -1,6 +1,6 @@
 <main class="contenido">
   <h1 class="titulo-seccion">Arma tu reporte</h1>
-  <p class="intro-reporte">Elige cómo agrupar las interacciones y qué medir. Puedes filtrar y descargar los datos en formatos abiertos.</p>
+  <p class="intro-reporte">Elige cómo agrupar las interacciones y qué medir. Puedes cruzarlas con otra característica, por ejemplo para comparar administraciones, filtrarlas y descargar los datos en formatos abiertos.</p>
 
   @if (opciones(); as o) {
     <form class="filtros" aria-label="Opciones del reporte" (submit)="$event.preventDefault()">
@@ -8,7 +8,16 @@
         <mat-label>Agrupar por</mat-label>
         <select matNativeControl name="agrupacion" #agrupacion (change)="elegir('agrupacion', agrupacion.value)">
           @for (opcion of o.agrupaciones; track opcion.clave) {
-            <option [value]="opcion.clave">{{ opcion.etiqueta }}</option>
+            <option [value]="opcion.clave" [selected]="opcion.clave === eleccion().agrupacion">{{ opcion.etiqueta }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Cruzar con</mat-label>
+        <select matNativeControl name="cruce" #cruce (change)="elegir('cruce', cruce.value)">
+          <option value="" [selected]="!eleccion().cruce">Nada</option>
+          @for (opcion of cruces(); track opcion.clave) {
+            <option [value]="opcion.clave" [selected]="opcion.clave === eleccion().cruce">{{ opcion.etiqueta }}</option>
           }
         </select>
       </mat-form-field>
@@ -16,43 +25,43 @@
         <mat-label>Medir</mat-label>
         <select matNativeControl name="medida" #medida (change)="elegir('medida', medida.value)">
           @for (opcion of o.medidas; track opcion.clave) {
-            <option [value]="opcion.clave">{{ opcion.etiqueta }}</option>
+            <option [value]="opcion.clave" [selected]="opcion.clave === eleccion().medida">{{ opcion.etiqueta }}</option>
           }
         </select>
       </mat-form-field>
       <mat-form-field>
         <mat-label>Año de inicio</mat-label>
         <select matNativeControl name="anio" #anio (change)="elegir('anio', anio.value)">
-          <option value="">Todos</option>
+          <option value="" [selected]="!eleccion().anio">Todos</option>
           @for (opcion of o.anios; track opcion) {
-            <option [value]="opcion">{{ opcion }}</option>
+            <option [value]="opcion" [selected]="'' + opcion === eleccion().anio">{{ opcion }}</option>
           }
         </select>
       </mat-form-field>
       <mat-form-field>
         <mat-label>Estado</mat-label>
         <select matNativeControl name="estado" #estado (change)="elegir('estado', estado.value)">
-          <option value="">Todos</option>
+          <option value="" [selected]="!eleccion().estado">Todos</option>
           @for (opcion of o.estados; track opcion) {
-            <option [value]="opcion">{{ opcion }}</option>
+            <option [value]="opcion" [selected]="opcion === eleccion().estado">{{ opcion }}</option>
           }
         </select>
       </mat-form-field>
       <mat-form-field>
         <mat-label>Entidad</mat-label>
         <select matNativeControl name="entidad" #entidad (change)="elegir('entidad', entidad.value)">
-          <option value="">Todas</option>
+          <option value="" [selected]="!eleccion().entidad">Todas</option>
           @for (opcion of o.entidades; track opcion) {
-            <option [value]="opcion">{{ opcion }}</option>
+            <option [value]="opcion" [selected]="opcion === eleccion().entidad">{{ opcion }}</option>
           }
         </select>
       </mat-form-field>
       <mat-form-field>
         <mat-label>País del aliado</mat-label>
         <select matNativeControl name="pais" #pais (change)="elegir('pais', pais.value)">
-          <option value="">Todos</option>
+          <option value="" [selected]="!eleccion().pais">Todos</option>
           @for (opcion of o.paises; track opcion) {
-            <option [value]="opcion">{{ opcion }}</option>
+            <option [value]="opcion" [selected]="opcion === eleccion().pais">{{ opcion }}</option>
           }
         </select>
       </mat-form-field>
@@ -81,22 +90,31 @@
       <canvas #lienzo role="img" [attr.aria-label]="(grafica()?.titulo ?? '') + '. Las cifras están en la tabla.'"></canvas>
     </div>
     @if (reporte(); as r) {
-      <table class="tabla-datos">
-        <thead>
-          <tr>
-            <th scope="col">{{ r.agrupacion }}</th>
-            <th scope="col">{{ r.medida }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (fila of r.filas; track fila.grupo) {
-            <tr>
-              <td>{{ fila.grupo }}</td>
-              <td>{{ formatear(fila.valor) }}</td>
-            </tr>
+      <div class="tabla">
+        <table class="tabla-datos">
+          @if (r.cruce) {
+            <caption>{{ r.medida }}</caption>
           }
-        </tbody>
-      </table>
+          <thead>
+            <tr>
+              <th scope="col">{{ r.agrupacion }}</th>
+              @for (columna of r.columnas; track columna) {
+                <th scope="col">{{ columna }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (fila of r.filas; track fila.grupo) {
+              <tr>
+                <th scope="row">{{ fila.grupo }}</th>
+                @for (valor of fila.valores; track $index) {
+                  <td>{{ formatear(valor) }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   </section>
 </main>
