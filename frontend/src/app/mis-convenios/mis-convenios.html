@@ -10,11 +10,16 @@
     <button mat-flat-button type="submit">Buscar</button>
   </form>
 
-  @if (buscado() && resultados().length === 0) {
+  @if (paginacion.error()) {
+    <p role="alert">No se pudo cargar la página de convenios. Intenta de nuevo.</p>
+  } @else if (paginacion.cargando()) {
+    <p role="status">Cargando convenios…</p>
+  } @else if (paginacion.cargado() && paginacion.total() === 0) {
     <p class="sin-resultados">No encontramos interacciones con ese nombre</p>
   }
 
-  @if (resultados().length > 0) {
+  <app-paginador [control]="paginacion" />
+  @if (paginacion.filas().length > 0) {
     <div class="tabla">
       <table class="tabla-convenios">
         <thead>
@@ -31,7 +36,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (i of resultados(); track i.codigo) {
+          @for (i of paginacion.filas(); track i.codigo) {
             <tr>
               <td>{{ i.codigo }}</td>
               <td>{{ i.nombre }}</td>

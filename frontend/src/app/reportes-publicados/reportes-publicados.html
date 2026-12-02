@@ -24,7 +24,7 @@
   <form class="filtros" aria-label="Filtrar reportes publicados" (submit)="$event.preventDefault()">
     <mat-form-field>
       <mat-label>Categoría</mat-label>
-      <select matNativeControl name="categoria" #eleccion (change)="categoria.set(eleccion.value)">
+      <select matNativeControl name="categoria" #eleccion (change)="filtrar(eleccion.value)">
         <option value="">Todas</option>
         @for (opcion of categorias(); track opcion) {
           <option [value]="opcion">{{ opcion }}</option>
@@ -32,8 +32,9 @@
       </select>
     </mat-form-field>
   </form>
+  <app-paginador [control]="paginacion" />
   <ul class="lista-publicaciones">
-    @for (reporte of reportes(); track reporte.enlace + reporte.fecha + reporte.titulo) {
+    @for (reporte of paginacion.filas(); track reporte.enlace + reporte.fecha + reporte.titulo) {
       <li>
         <h3>{{ reporte.titulo }}</h3>
         @if (reporte.descripcion) {

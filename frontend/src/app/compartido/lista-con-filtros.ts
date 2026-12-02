@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, signal } from '@angular/core';
+import { PaginacionLocal } from './paginacion';
 
 /** Valores sin repetir y ordenados, para las opciones de un filtro. */
 export const unicosOrdenados = (valores: string[]): string[] =>
@@ -15,14 +16,15 @@ export abstract class ListaConFiltros<T> {
   private ultimaPeticion = 0;
 
   protected readonly filas = signal<T[]>([]);
+  protected readonly paginacion = new PaginacionLocal(this.filas);
   /** Verdadero cuando el servidor ya respondió a la última petición; sirve para no mostrar "sin resultados" mientras carga. */
   protected readonly cargado = signal(false);
 
   protected constructor(private readonly url: string) {}
 
   /** Pide la lista por primera vez, sin filtros. */
-  protected iniciar(textoInicial = ''): void {
-    this.cargar(true, textoInicial);
+  protected iniciar(): void {
+    this.cargar(true);
   }
 
   protected buscar(evento: Event, texto: string): void {
@@ -31,6 +33,7 @@ export abstract class ListaConFiltros<T> {
   }
 
   protected filtrar(filtro: string, valor: string): void {
+    this.paginacion.cambiar(0);
     if (valor) {
       this.filtros[filtro] = valor;
     } else {
@@ -42,7 +45,7 @@ export abstract class ListaConFiltros<T> {
   /** Recibe la primera lista (sin filtros) para calcular las opciones de los filtros a partir de sus datos. */
   protected abstract calcularOpciones(datos: T[]): void;
 
-  private cargar(esCargaInicial: boolean, textoInicial = ''): void {
+  private cargar(esCargaInicial: boolean): void {
     const peticion = ++this.ultimaPeticion;
     this.cargado.set(false);
     this.http.get<T[]>(this.url, { params: this.filtros }).subscribe((datos) => {
@@ -50,10 +53,6 @@ export abstract class ListaConFiltros<T> {
         this.calcularOpciones(datos);
       }
       if (peticion !== this.ultimaPeticion) return;
-      if (esCargaInicial && textoInicial) {
-        this.filtrar('texto', textoInicial);
-        return;
-      }
       this.filas.set(datos);
       this.cargado.set(true);
     });

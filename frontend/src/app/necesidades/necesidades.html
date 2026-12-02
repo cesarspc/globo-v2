@@ -3,8 +3,9 @@
   @if (error()) {
     <p class="error" role="alert">No se pudieron cargar las necesidades. Intenta recargar la página.</p>
   } @else if (necesidades(); as publicaciones) {
+    <app-paginador [control]="paginacion" />
     <ul class="lista-publicaciones">
-      @for (necesidad of publicaciones; track necesidad.id) {
+      @for (necesidad of paginacion.filas(); track necesidad.id) {
         <li>
           <h3>{{ necesidad.titulo }}</h3>
           <p>{{ necesidad.descripcion }}</p>

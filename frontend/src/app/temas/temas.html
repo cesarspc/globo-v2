@@ -3,6 +3,7 @@
   <p class="nota-mapa">
     Los temas son los programas del plan de desarrollo, de más a menos interacciones. Abre uno para ver sus interacciones.
   </p>
+  <app-paginador [control]="paginacionTemas" etiqueta="Paginación de temas" />
   <div class="tabla">
     <table class="tabla-temas">
       <thead>
@@ -13,7 +14,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (tema of temas(); track tema.programa) {
+        @for (tema of paginacionTemas.filas(); track tema.programa) {
           <tr>
             <td>
               <button type="button" class="enlace-tema" (click)="abrir(tema.programa)">{{ tema.programa }}</button>
@@ -29,6 +30,12 @@
   @if (abierto(); as programa) {
     <section class="interacciones-del-tema">
       <h3 class="mapa-subtitulo">{{ programa }}</h3>
+      @if (paginacion.error()) {
+        <p role="alert">No se pudo cargar la página de interacciones. Intenta de nuevo.</p>
+      } @else if (paginacion.cargando()) {
+        <p role="status">Cargando interacciones…</p>
+      }
+      <app-paginador [control]="paginacion" etiqueta="Paginación de interacciones del tema" />
       <div class="tabla">
         <table>
           <thead>
@@ -40,7 +47,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (i of interacciones(); track i.codigo) {
+            @for (i of paginacion.filas(); track i.codigo) {
               <tr>
                 <td>{{ i.codigo }}</td>
                 <td>{{ i.nombre }}</td>

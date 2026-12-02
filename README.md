@@ -21,17 +21,18 @@ docker compose up --build
 - Área interna: http://localhost:4200/login
 - Resumen diario y Ruta de cooperación: desde el panel interno en http://localhost:4200/interno
 - La primera vez tarda varios minutos: descarga imágenes y dependencias.
+- Si el puerto local 5432 ya está ocupado, configura `GLOBO_DB_PORT` en el `.env`. Por ejemplo, `GLOBO_DB_PORT=55432`.
 
 ## Cómo correr las pruebas
 ```
 docker compose run --rm pruebas-backend     # JUnit contra el PostgreSQL de Compose
 docker compose run --rm pruebas-frontend    # Vitest
 ```
-La base de datos debe estar arriba (`docker compose up -d db`) para las pruebas del backend.
+La base de datos debe estar arriba (`docker compose up -d db`) para las pruebas del backend. Compose ejecuta estas pruebas en el esquema `pruebas`.
 
 ## Operación y recuperación
 
-La cuenta de prueba requiere `GLOBO_ACCESO_DEMO=true` en el entorno local. Para un despliegue con datos institucionales, usa `false`, configura un `JWT_SECRET` aleatorio de al menos 32 bytes y provisiona cuentas nominales con contraseña BCrypt en la tabla `usuario`. Configura también credenciales propias de PostgreSQL, HTTPS en el ingreso y el secreto independiente del MCP.
+La cuenta de prueba requiere `GLOBO_ACCESO_DEMO=true` en el entorno local. Para un despliegue con datos institucionales, usa `GLOBO_ACCESO_DEMO=false`. Configura un `JWT_SECRET` aleatorio de al menos 32 bytes y provisiona cuentas nominales con contraseña BCrypt en la tabla `usuario`. Configura también credenciales propias de PostgreSQL, HTTPS en el ingreso y el secreto independiente del MCP.
 
 El backend sirve el contrato OpenAPI en `/contratos/cooperacion-v1.yaml`. Describe los indicadores públicos y la Ruta de cooperación, que requiere sesión institucional. Los códigos de evidencia llevan al catálogo público en `/interacciones?texto=AAAA-NNNN`.
 
@@ -112,8 +113,13 @@ Los valores válidos de estado, entidad y país vienen en el esquema de la herra
 Con `RESUMEN_REGENERAR_DEMO=true` y sesión institucional, abre **Opciones de la edición → Volver a investigar hoy**. El panel muestra la consulta de fuentes, la selección, la redacción y la publicación. Si no hay novedades publicables o se produce un error, se conserva la edición visible. La opción está deshabilitada por defecto en despliegues que no configuren esa variable.
 
 ## Datos mock
-Las migraciones de Flyway cargan unas 50 interacciones ficticias, basadas en la estructura y los catálogos del reporte de GLOBO 1.0.
-El script `herramientas/generar_datos_mock.py` las genera a partir del reporte exportado, que **no se versiona** porque contiene datos personales:
+Con `GLOBO_ACCESO_DEMO=true` en el `.env`, el backend carga una base histórica de 1.000 interacciones ficticias con aliados, entidades, aportes y estados variados.
+
+Al arrancar y cada lunes a las 05:30 de Bogotá, la demo comprueba si debe abrir una nueva edición semanal. Publica seis convocatorias con cierres tentativos, marca como terminadas las convocatorias semanales vencidas y guarda dos cortes con cifras de GLOBO. Si el día todavía carece de resumen, publica una edición de ejemplo que conecta las convocatorias con las seis necesidades distritales cargadas al inicio. `GLOBO_DEMO_CRON` permite ajustar el horario de comprobación. Solo se genera un lote por semana.
+
+En **Reportes publicados**, el corte más reciente cruza los ODS con el estado de las iniciativas y muestra el aporte de los aliados más la contrapartida distrital en COP. Los enlaces de ejemplo usan `example.org`.
+
+El script `herramientas/ampliar_datos_mock.py` reconstruye la muestra histórica versionada. El script `herramientas/generar_datos_mock.py` genera la base de 50 filas de V2 a partir del reporte exportado de GLOBO 1.0, que **no se versiona** porque contiene datos personales.
 ```
 python -I herramientas/generar_datos_mock.py <reporte.xlsx> backend/src/main/resources/db/migration/V2__datos_mock.sql
 ```

@@ -4,6 +4,7 @@ import globo.busqueda.CondicionesSql;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Collator;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -151,6 +152,10 @@ public class ServicioDeReportes {
     }
 
     public Reporte armar(Peticion peticion) {
+        return armarHasta(peticion, null);
+    }
+
+    Reporte armarHasta(Peticion peticion, LocalDate fechaCorte) {
         String claveCruce = peticion.cruce() == null || peticion.cruce().isBlank() ? null : peticion.cruce();
         Agrupacion agrupacion = buscar(AGRUPACIONES, Agrupacion::clave, peticion.agrupacion());
         Agrupacion cruce = buscar(AGRUPACIONES, Agrupacion::clave, claveCruce);
@@ -176,7 +181,7 @@ public class ServicioDeReportes {
             throw new ReporteInvalido(errores);
         }
 
-        List<Celda> celdas = consultar(agrupacion, cruce, medida, peticion);
+        List<Celda> celdas = consultar(agrupacion, cruce, medida, peticion, fechaCorte);
         Map<String, Map<String, BigDecimal>> tabla = new LinkedHashMap<>();
         Set<String> columnas = new LinkedHashSet<>();
         for (Celda celda : celdas) {
@@ -227,8 +232,10 @@ public class ServicioDeReportes {
 
     private record Celda(String grupo, String columna, BigDecimal valor) {}
 
-    private List<Celda> consultar(Agrupacion agrupacion, Agrupacion cruce, Medida medida, Peticion p) {
+    private List<Celda> consultar(Agrupacion agrupacion, Agrupacion cruce, Medida medida, Peticion p,
+                                  LocalDate fechaCorte) {
         CondicionesSql donde = new CondicionesSql()
+                .si("i.fecha_registro <= :fechaCorte", "fechaCorte", fechaCorte)
                 .si("EXTRACT(YEAR FROM i.fecha_inicio) = :anio", "anio", p.anio())
                 .igual("i.estado", "estado", p.estado())
                 .si("EXISTS (SELECT 1 FROM interaccion_entidad fe JOIN entidad fen ON fen.id = fe.entidad_id "

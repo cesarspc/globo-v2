@@ -1,8 +1,9 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Paginador } from '../compartido/paginador';
+import { PaginacionDeInteracciones } from '../compartido/paginacion';
 
 interface InteraccionDeLaEmpresa {
   codigo: string;
@@ -18,15 +19,11 @@ interface InteraccionDeLaEmpresa {
 
 @Component({
   selector: 'app-mis-convenios',
-  imports: [MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [MatFormFieldModule, MatInputModule, MatButtonModule, Paginador],
   templateUrl: './mis-convenios.html',
 })
 export class MisConvenios {
-  private readonly http = inject(HttpClient);
-
-  protected readonly resultados = signal<InteraccionDeLaEmpresa[]>([]);
-  /** Verdadero cuando ya llegó la respuesta a la última búsqueda; antes no se muestra "sin resultados". */
-  protected readonly buscado = signal(false);
+  protected readonly paginacion = new PaginacionDeInteracciones<InteraccionDeLaEmpresa>();
 
   protected buscar(evento: Event, nombre: string): void {
     evento.preventDefault();
@@ -34,13 +31,7 @@ export class MisConvenios {
     if (!aliado) {
       return;
     }
-    this.buscado.set(false);
-    this.http
-      .get<InteraccionDeLaEmpresa[]>('/api/interacciones', { params: { aliado } })
-      .subscribe((lista) => {
-        this.resultados.set(lista);
-        this.buscado.set(true);
-      });
+    this.paginacion.buscar({ aliado });
   }
 
   protected entidades(i: InteraccionDeLaEmpresa): string {

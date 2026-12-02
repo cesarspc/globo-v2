@@ -30,8 +30,9 @@
     <p class="sin-resultados">No se encontraron aliados</p>
   }
 
+  <app-paginador [control]="paginacion" />
   <div class="tabla">
-    <table mat-table [dataSource]="filas()">
+    <table mat-table [dataSource]="paginacion.filas()">
       @for (columna of columnas; track columna.id) {
         <ng-container [matColumnDef]="columna.id">
           <th mat-header-cell *matHeaderCellDef>{{ columna.titulo }}</th>

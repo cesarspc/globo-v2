@@ -23,6 +23,7 @@ public class BusquedaDeInteracciones {
                           String aliado, Boolean esAplicacion) {}
 
     private static final Sort ORDEN = Sort.by(Sort.Order.desc("fechaInicio"), Sort.Order.desc("codigo"));
+    private static final Sort ORDEN_REGISTRO = Sort.by(Sort.Order.desc("fechaRegistro"), Sort.Order.desc("codigo"));
 
     private final InteraccionRepository repositorio;
 
@@ -36,7 +37,12 @@ public class BusquedaDeInteracciones {
 
     /** Una página de resultados. La primera página es la 0. */
     public Page<Interaccion> buscar(Filtros filtros, int pagina, int tamano) {
-        return repositorio.findAll(especificacion(filtros), PageRequest.of(pagina, tamano, ORDEN));
+        return buscar(filtros, pagina, tamano, false);
+    }
+
+    Page<Interaccion> buscar(Filtros filtros, int pagina, int tamano, boolean porRegistro) {
+        Sort orden = porRegistro ? ORDEN_REGISTRO : ORDEN;
+        return repositorio.findAll(especificacion(filtros), PageRequest.of(pagina, tamano, orden));
     }
 
     public Optional<Interaccion> porCodigo(String codigo) {

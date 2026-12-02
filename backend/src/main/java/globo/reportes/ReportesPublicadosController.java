@@ -14,8 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -52,15 +50,15 @@ public class ReportesPublicadosController {
 
     private static final ZoneId BOGOTA = ZoneId.of("America/Bogota");
 
-    private final JdbcClient jdbc;
+    private final RegistroDeReportesPublicados registro;
     private final ServicioDeReportes servicio;
     private final ConsultaDeReportesPublicados consulta;
 
     private final Auditoria auditoria;
 
-    ReportesPublicadosController(JdbcClient jdbc, ServicioDeReportes servicio, ConsultaDeReportesPublicados consulta,
+    ReportesPublicadosController(RegistroDeReportesPublicados registro, ServicioDeReportes servicio, ConsultaDeReportesPublicados consulta,
                                  Auditoria auditoria) {
-        this.jdbc = jdbc;
+        this.registro = registro;
         this.servicio = servicio;
         this.consulta = consulta;
         this.auditoria = auditoria;
@@ -99,43 +97,10 @@ public class ReportesPublicadosController {
         if (!errores.isEmpty()) {
             return ResponseEntity.badRequest().body(new Errores(errores));
         }
-        GeneratedKeyHolder llave = new GeneratedKeyHolder();
-        jdbc.sql("INSERT INTO reporte_publicado (titulo, descripcion, categoria, fecha_publicacion, agrupacion, cruce, "
-                        + "medida, anio, estado, entidad, pais, grafica) VALUES (:titulo, :descripcion, :categoria, :fecha, "
-                        + ":agrupacion, :cruce, :medida, :anio, :estado, :entidad, :pais, :grafica)")
-                .param("titulo", publicacion.titulo())
-                .param("descripcion", publicacion.descripcion())
-                .param("categoria", publicacion.categoria())
-                .param("fecha", LocalDate.now(BOGOTA))
-                .param("agrupacion", r.agrupacion())
-                .param("cruce", r.cruce())
-                .param("medida", r.medida())
-                .param("anio", r.anio())
-                .param("estado", r.estado())
-                .param("entidad", r.entidad())
-                .param("pais", r.pais())
-                .param("grafica", enBlanco(r.grafica()) ? null : foto.grafica())
-                .update(llave, new String[] {"id"});
-        guardarFoto(llave.getKey().intValue(), foto);
-        auditoria.registrar(usuario.getName(), "REPORTE", llave.getKey().toString());
+        int id = registro.guardar(publicacion.titulo(), publicacion.descripcion(), publicacion.categoria(),
+                LocalDate.now(BOGOTA), r, foto);
+        auditoria.registrar(usuario.getName(), "REPORTE", Integer.toString(id));
         return ResponseEntity.status(HttpStatus.CREATED).build();
-    }
-
-    /** Las cifras del reporte el día en que se publica, una fila por celda, en el orden en que se ven. */
-    private void guardarFoto(int id, Reporte foto) {
-        for (int fila = 0; fila < foto.filas().size(); fila++) {
-            for (int columna = 0; columna < foto.columnas().size(); columna++) {
-                jdbc.sql("INSERT INTO reporte_publicado_cifra (reporte_publicado_id, posicion_fila, posicion_columna, "
-                                + "grupo, columna, valor) VALUES (:id, :fila, :columna, :grupo, :nombreColumna, :valor)")
-                        .param("id", id)
-                        .param("fila", fila)
-                        .param("columna", columna)
-                        .param("grupo", foto.filas().get(fila).grupo())
-                        .param("nombreColumna", foto.columnas().get(columna))
-                        .param("valor", foto.filas().get(fila).valores().get(columna))
-                        .update();
-            }
-        }
     }
 
     private static boolean enBlanco(String texto) {

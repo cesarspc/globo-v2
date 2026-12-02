@@ -50,9 +50,10 @@ export class AreaInterna {
     catchError(() => of(null)),
   ));
 
-  protected readonly actividad = toSignal(this.http.get<Actividad[]>('/api/interacciones').pipe(
-    map((datos) => [...datos].sort((a, b) => b.fechaRegistro.localeCompare(a.fechaRegistro)
-      || b.codigo.localeCompare(a.codigo)).slice(0, 4).map((interaccion) => ({
+  protected readonly actividad = toSignal(this.http.get<{ filas: Actividad[] }>('/api/interacciones/pagina', {
+    params: { tamano: 4, porRegistro: true },
+  }).pipe(
+    map(({ filas }) => filas.map((interaccion) => ({
         ...interaccion,
         estadoVisible: ESTADOS_VISIBLES[interaccion.estado] ?? interaccion.estado,
       }))),

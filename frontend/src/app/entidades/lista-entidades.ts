@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
+import { Paginador } from '../compartido/paginador';
 import { ListaConFiltros, unicosOrdenados } from '../compartido/lista-con-filtros';
 
 interface Entidad {
@@ -13,7 +14,7 @@ interface Entidad {
 
 @Component({
   selector: 'app-lista-entidades',
-  imports: [MatTableModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [MatTableModule, MatFormFieldModule, MatInputModule, MatButtonModule, Paginador],
   templateUrl: './lista-entidades.html',
 })
 export class ListaEntidades extends ListaConFiltros<Entidad> {

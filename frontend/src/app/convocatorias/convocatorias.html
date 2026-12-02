@@ -1,10 +1,12 @@
 <main class="contenido">
   <h1 class="titulo-seccion">Convocatorias vigentes</h1>
-  @if (error()) {
+  @if (paginacion.error()) {
     <p class="error" role="alert">No se pudieron cargar las convocatorias. Intenta recargar la página.</p>
-  } @else if (convocatorias(); as actividades) {
+  }
+  <app-paginador [control]="paginacion" />
+  @if (paginacion.cargado()) {
     <ul class="lista-publicaciones">
-      @for (convocatoria of actividades; track convocatoria.codigo) {
+      @for (convocatoria of paginacion.filas(); track convocatoria.codigo) {
         <li>
           <h3>{{ convocatoria.nombre }}</h3>
           @if (convocatoria.descripcion) {
@@ -30,10 +32,10 @@
         </li>
       }
     </ul>
-    @if (actividades.length === 0) {
+    @if (paginacion.total() === 0) {
       <p class="sin-resultados" role="status">No hay convocatorias vigentes.</p>
     }
-  } @else {
+  } @else if (paginacion.cargando()) {
     <p role="status">Cargando convocatorias…</p>
   }
 </main>

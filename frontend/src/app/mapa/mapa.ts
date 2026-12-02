@@ -1,5 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { PaginacionLocal } from '../compartido/paginacion';
+import { Paginador } from '../compartido/paginador';
 import { CirculoDelMapa, DibujanteDeMapa } from './dibujante-de-mapa';
 
 interface PaisEnMapa {
@@ -27,6 +29,7 @@ const circulo = (p: PaisEnMapa): CirculoDelMapa => ({
 
 @Component({
   selector: 'app-mapa',
+  imports: [Paginador],
   templateUrl: './mapa.html',
 })
 export class Mapa {
@@ -35,7 +38,7 @@ export class Mapa {
   private readonly contenedor = viewChild<ElementRef<HTMLElement>>('mapa');
   private readonly datos = signal<DatosDelMapa | null>(null);
 
-  protected readonly paises = computed(() => this.datos()?.paises ?? []);
+  protected readonly paginacion = new PaginacionLocal(computed(() => this.datos()?.paises ?? []));
 
   protected readonly nota = computed(() => {
     const n = this.datos()?.interaccionesSinUbicar ?? 0;

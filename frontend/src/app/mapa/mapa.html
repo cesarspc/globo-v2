@@ -11,6 +11,7 @@
   }
 
   <h3 class="mapa-subtitulo">Interacciones y aliados por país</h3>
+  <app-paginador [control]="paginacion" etiqueta="Paginación de países aliados" />
   <div class="tabla">
     <table class="tabla-paises">
       <thead>
@@ -21,7 +22,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (pais of paises(); track pais.pais) {
+        @for (pais of paginacion.filas(); track pais.pais) {
           <tr>
             <td>{{ pais.pais }}</td>
             <td>{{ pais.interacciones }}</td>

@@ -42,11 +42,19 @@
   </mat-form-field>
 </form>
 
-@if (cargado() && filas().length === 0) {
+@if (errorDeFiltros()) {
+  <p role="alert">No se pudieron cargar las opciones de los filtros.</p>
+}
+@if (paginacion.error()) {
+  <p role="alert">No se pudo cargar la página de interacciones. Intenta de nuevo.</p>
+} @else if (paginacion.cargando()) {
+  <p role="status">Cargando interacciones…</p>
+} @else if (paginacion.cargado() && paginacion.total() === 0) {
   <p class="sin-resultados">No se encontraron interacciones</p>
 }
 
-<div class="tabla"><table mat-table [dataSource]="filas()">
+<app-paginador [control]="paginacion" />
+<div class="tabla" [attr.aria-busy]="paginacion.cargando()"><table mat-table [dataSource]="paginacion.filas()">
   @for (columna of columnas; track columna.id) {
     <ng-container [matColumnDef]="columna.id">
       <th mat-header-cell *matHeaderCellDef>{{ columna.titulo }}</th>

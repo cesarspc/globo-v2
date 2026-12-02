@@ -7,6 +7,8 @@ import { ActivatedRoute, Router, RouterLink, UrlTree } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { Grafica } from '../graficas/dibujante-de-graficas';
+import { PaginacionLocal } from '../compartido/paginacion';
+import { Paginador } from '../compartido/paginador';
 import { GraficaDeReporte } from '../reportes/grafica-de-reporte';
 import { DatosTablaReporte, TablaDeReporte } from '../reportes/tabla-de-reporte';
 
@@ -30,7 +32,7 @@ interface ReportePublicado {
 /** Los reportes que publican los servidores públicos, para que la ciudadanía los consulte por categoría. */
 @Component({
   selector: 'app-reportes-publicados',
-  imports: [DatePipe, MatFormFieldModule, MatInputModule, RouterLink, TablaDeReporte, GraficaDeReporte],
+  imports: [DatePipe, MatFormFieldModule, MatInputModule, RouterLink, TablaDeReporte, GraficaDeReporte, Paginador],
   templateUrl: './reportes-publicados.html',
 })
 export class ReportesPublicados {
@@ -55,15 +57,22 @@ export class ReportesPublicados {
   ), { initialValue: { estado: 'catalogo' as const } });
   /** Cada reporte con su enlace convertido a una ruta de la aplicación, para abrirlo sin recargar la página. */
   protected readonly reportes = signal<(ReportePublicado & { destino: UrlTree })[]>([]);
+  protected readonly paginacion = new PaginacionLocal(this.reportes);
 
   constructor() {
     this.http.get<string[]>('/api/reportes-publicados/categorias').subscribe((c) => this.categorias.set(c));
-    effect(() => {
+    effect((limpiar) => {
       const categoria = this.categoria();
       const params = categoria ? new HttpParams().set('categoria', categoria) : new HttpParams();
-      this.http.get<ReportePublicado[]>('/api/reportes-publicados', { params })
+      const peticion = this.http.get<ReportePublicado[]>('/api/reportes-publicados', { params })
         .subscribe((reportes) =>
           this.reportes.set(reportes.map((r) => ({ ...r, destino: this.router.parseUrl(r.enlace) }))));
+      limpiar(() => peticion.unsubscribe());
     });
+  }
+
+  protected filtrar(categoria: string): void {
+    this.paginacion.cambiar(0);
+    this.categoria.set(categoria);
   }
 }

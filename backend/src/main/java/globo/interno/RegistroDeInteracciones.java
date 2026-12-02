@@ -38,7 +38,11 @@ public class RegistroDeInteracciones {
     /** Guarda la interacción con su aliado y su entidad en una sola transacción y devuelve su código. */
     @Transactional
     public String registrar(NuevaInteraccion nueva, String nombreDeUsuario) {
-        String codigo = siguienteCodigo();
+        return registrar(nueva, nombreDeUsuario, LocalDate.now());
+    }
+
+    String registrar(NuevaInteraccion nueva, String nombreDeUsuario, LocalDate fechaRegistro) {
+        String codigo = siguienteCodigo(fechaRegistro.getYear());
         String responsable = jdbc.sql("SELECT nombre FROM usuario WHERE nombre_usuario = :usuario")
                 .param("usuario", nombreDeUsuario)
                 .query(String.class)
@@ -61,7 +65,7 @@ public class RegistroDeInteracciones {
                         + ":copAliado, :valorContrapartida, :monedaContrapartida, :copContrapartida, :total, :objetivo, "
                         + ":estrategia, :politica, :programa, :ods, :noMonetarioAliado, :noMonetarioEntidad, :enlace)")
                 .param("codigo", codigo)
-                .param("hoy", LocalDate.now())
+                .param("hoy", fechaRegistro)
                 .param("responsable", responsable)
                 .param("acompanamiento", Boolean.TRUE.equals(nueva.acompanamientoCdri()) ? 1 : 0)
                 .param("tipoAccion", nueva.tipoAccion())
@@ -146,8 +150,7 @@ public class RegistroDeInteracciones {
     }
 
     /** Código AAAA-NNNN: el mayor del año en curso más uno. La restricción de unicidad evita duplicados. */
-    private String siguienteCodigo() {
-        int anio = LocalDate.now().getYear();
+    private String siguienteCodigo(int anio) {
         String mayor = jdbc.sql("SELECT MAX(codigo) FROM interaccion WHERE codigo LIKE :patron")
                 .param("patron", anio + "-%")
                 .query(String.class)

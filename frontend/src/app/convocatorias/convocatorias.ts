@@ -1,6 +1,8 @@
-import { HttpClient } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component } from '@angular/core';
+import { Paginador } from '../compartido/paginador';
+import { PaginacionDeInteracciones } from '../compartido/paginacion';
+
 
 interface Convocatoria {
   codigo: string;
@@ -14,19 +16,13 @@ interface Convocatoria {
 
 @Component({
   selector: 'app-convocatorias',
-  imports: [DatePipe],
+  imports: [DatePipe, Paginador],
   templateUrl: './convocatorias.html',
 })
 export class Convocatorias {
-  protected readonly convocatorias = signal<Convocatoria[] | null>(null);
-  protected readonly error = signal(false);
+  protected readonly paginacion = new PaginacionDeInteracciones<Convocatoria>();
 
   constructor() {
-    inject(HttpClient).get<Convocatoria[]>('/api/interacciones', {
-      params: { estado: 'VIGENTE', esAplicacion: true },
-    }).subscribe({
-      next: (convocatorias) => this.convocatorias.set(convocatorias),
-      error: () => this.error.set(true),
-    });
+    this.paginacion.buscar({ estado: 'VIGENTE', esAplicacion: 'true' });
   }
 }

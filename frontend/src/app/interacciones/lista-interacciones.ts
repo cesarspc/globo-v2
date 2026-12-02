@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,7 +7,8 @@ import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { distinctUntilChanged, map, skip } from 'rxjs';
-import { ListaConFiltros, unicosOrdenados } from '../compartido/lista-con-filtros';
+import { Paginador } from '../compartido/paginador';
+import { PaginacionDeInteracciones } from '../compartido/paginacion';
 
 export interface Aliado {
   nombre: string;
@@ -28,10 +30,13 @@ export interface Interaccion {
 
 @Component({
   selector: 'app-lista-interacciones',
-  imports: [MatTableModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [MatTableModule, MatFormFieldModule, MatInputModule, MatButtonModule, Paginador],
   templateUrl: './lista-interacciones.html',
 })
-export class ListaInteracciones extends ListaConFiltros<Interaccion> {
+export class ListaInteracciones {
+  protected readonly paginacion = new PaginacionDeInteracciones<Interaccion>();
+  private readonly filtros: Record<string, string> = {};
+
   protected readonly columnas = [
     { id: 'codigo', titulo: 'Código' },
     { id: 'fechaRegistro', titulo: 'Fecha de registro' },
@@ -114,8 +119,15 @@ export class ListaInteracciones extends ListaConFiltros<Interaccion> {
   protected readonly textoInicial = signal(this.ruta?.snapshot.queryParamMap.get('texto')?.trim() ?? '');
 
   constructor() {
-    super('/api/interacciones');
-    this.iniciar(this.textoInicial());
+    inject(HttpClient).get<{ estados: string[]; anios: number[]; entidades: string[]; paises: string[] }>(
+      '/api/reportes/opciones',
+    ).pipe(takeUntilDestroyed()).subscribe({
+      next: ({ estados, anios, entidades, paises }) => this.opciones.set({
+        estado: estados, anio: [...anios].reverse().map(String), entidad: entidades, pais: paises,
+      }),
+      error: () => this.errorDeFiltros.set(true),
+    });
+    this.filtrar('texto', this.textoInicial());
     this.ruta?.queryParamMap.pipe(
       map((parametros) => parametros.get('texto')?.trim() ?? ''),
       distinctUntilChanged(),
@@ -127,12 +139,19 @@ export class ListaInteracciones extends ListaConFiltros<Interaccion> {
     });
   }
 
-  protected calcularOpciones(datos: Interaccion[]): void {
-    this.opciones.set({
-      estado: unicosOrdenados(datos.map((d) => String(d['estado']))),
-      anio: unicosOrdenados(datos.map((d) => String(d['fechaInicio']).slice(0, 4))).reverse(),
-      entidad: unicosOrdenados(datos.flatMap((d) => d.entidades.map((e) => e.nombre))),
-      pais: unicosOrdenados(datos.flatMap((d) => d.aliados.map((a) => a.nacionalidad))),
-    });
+  protected readonly errorDeFiltros = signal(false);
+
+  protected buscar(evento: Event, texto: string): void {
+    evento.preventDefault();
+    this.filtrar('texto', texto.trim());
+  }
+
+  protected filtrar(filtro: string, valor: string): void {
+    if (valor) {
+      this.filtros[filtro] = valor;
+    } else {
+      delete this.filtros[filtro];
+    }
+    this.paginacion.buscar(this.filtros);
   }
 }

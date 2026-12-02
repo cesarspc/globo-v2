@@ -1,5 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { Paginador } from '../compartido/paginador';
+import { PaginacionLocal, PaginacionDeInteracciones } from '../compartido/paginacion';
 
 interface Tema {
   programa: string;
@@ -16,6 +18,7 @@ interface InteraccionDelTema {
 
 @Component({
   selector: 'app-temas',
+  imports: [Paginador],
   templateUrl: './temas.html',
 })
 export class Temas {
@@ -23,7 +26,8 @@ export class Temas {
 
   protected readonly temas = signal<Tema[]>([]);
   protected readonly abierto = signal<string | null>(null);
-  protected readonly interacciones = signal<InteraccionDelTema[]>([]);
+  protected readonly paginacionTemas = new PaginacionLocal(this.temas);
+  protected readonly paginacion = new PaginacionDeInteracciones<InteraccionDelTema>();
 
   constructor() {
     this.http.get<{ temas: Tema[] }>('/api/temas').subscribe((datos) => this.temas.set(datos.temas));
@@ -31,15 +35,7 @@ export class Temas {
 
   protected abrir(programa: string): void {
     this.abierto.set(programa);
-    this.interacciones.set([]);
-    this.http
-      .get<InteraccionDelTema[]>('/api/interacciones', { params: { programa } })
-      .subscribe((lista) => {
-        // Si mientras tanto se abrió otro tema, esta respuesta ya no corresponde.
-        if (this.abierto() === programa) {
-          this.interacciones.set(lista);
-        }
-      });
+    this.paginacion.buscar({ programa });
   }
 
   protected nombres(i: InteraccionDelTema): string {
