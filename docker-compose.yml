@@ -22,6 +22,7 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_CHAT_MODEL: ${CLAUDE_CHAT_MODEL:-claude-haiku-4-5-20251001}
       CHAT_TURNOS_POR_MINUTO: ${CHAT_TURNOS_POR_MINUTO:-20}
+      GLOBO_URL_PORTAL: ${GLOBO_URL_PORTAL:-http://localhost:4200}
     ports:
       - "8080:8080"
     depends_on:
