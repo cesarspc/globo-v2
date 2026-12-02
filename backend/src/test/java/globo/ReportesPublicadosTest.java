@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Reportes publicados: el servidor público guarda un reporte en una categoría y la ciudadanía lo consulta. */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class ReportesPublicadosTest {
 
     @Autowired
@@ -30,6 +32,16 @@ class ReportesPublicadosTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    /**
+     * Cada prueba parte sin reportes publicados, aunque la base de Compose tenga los que se publicaron al usar la
+     * aplicación. Se borran dentro de la transacción de la prueba, que se revierte al terminar: esos datos no se pierden.
+     */
+    @BeforeEach
+    void sinReportesPublicados() {
+        jdbc.sql("DELETE FROM reporte_publicado_cifra").update();
+        jdbc.sql("DELETE FROM reporte_publicado").update();
+    }
 
     @Test
     void publicarSinSesionSeRechaza() throws Exception {
@@ -46,7 +58,6 @@ class ReportesPublicadosTest {
     }
 
     @Test
-    @Transactional
     void alPublicarConSesionApareceEnLaListaPublicaDeSuCategoria() throws Exception {
         mvc.perform(post("/api/interno/reportes-publicados")
                         .header("Authorization", token())
@@ -75,7 +86,6 @@ class ReportesPublicadosTest {
     }
 
     @Test
-    @Transactional
     void sinTituloOSinCategoriaNoSePublicaYExplicaPorQueEnEspanol() throws Exception {
         String autorizacion = token();
         mvc.perform(post("/api/interno/reportes-publicados")
@@ -105,7 +115,6 @@ class ReportesPublicadosTest {
     }
 
     @Test
-    @Transactional
     void unTituloODescripcionMasLargosDeLoPermitidoSeRechazan() throws Exception {
         String autorizacion = token();
         mvc.perform(post("/api/interno/reportes-publicados")
@@ -126,7 +135,6 @@ class ReportesPublicadosTest {
     }
 
     @Test
-    @Transactional
     void unaCategoriaQueNoEstaEnLaListaSeRechaza() throws Exception {
         mvc.perform(post("/api/interno/reportes-publicados")
                         .header("Authorization", token())
@@ -144,7 +152,6 @@ class ReportesPublicadosTest {
     }
 
     @Test
-    @Transactional
     void unReporteQueNoSePuedeArmarNoSePublica() throws Exception {
         String autorizacion = token();
         // Los mismos motivos que da la página de Reportes.
@@ -199,7 +206,6 @@ class ReportesPublicadosTest {
     }
 
     @Test
-    @Transactional
     void laListaDeUnaCategoriaVaDeLaMasRecienteALaMasAntiguaYNoMezclaOtras() throws Exception {
         publicadoAntes("Publicado en enero", "Educación", "2025-01-10");
         publicadoAntes("Publicado en junio", "Salud", "2025-06-01");
@@ -219,7 +225,6 @@ class ReportesPublicadosTest {
     }
 
     @Test
-    @Transactional
     void alPublicarSeGuardaLaFotoDeLasCifrasDeEseDia() throws Exception {
         mvc.perform(post("/api/interno/reportes-publicados")
                         .header("Authorization", token())

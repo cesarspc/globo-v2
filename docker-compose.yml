@@ -23,8 +23,10 @@ services:
       CLAUDE_CHAT_MODEL: ${CLAUDE_CHAT_MODEL:-claude-haiku-4-5-20251001}
       CHAT_TURNOS_POR_MINUTO: ${CHAT_TURNOS_POR_MINUTO:-20}
       RESUMEN_CRON: ${RESUMEN_CRON:-0 0 6 * * *}
+      GLOBO_URL_PORTAL: ${GLOBO_URL_PORTAL:-http://localhost:4200}
+      GLOBO_MCP_TOKEN: ${GLOBO_MCP_TOKEN:-}
     ports:
-      - "8080:8080"
+      - "${GLOBO_BACKEND_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
