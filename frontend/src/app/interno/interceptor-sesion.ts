@@ -12,13 +12,15 @@ export const interceptorSesion: HttpInterceptorFn = (peticion, siguiente) => {
   const sesion = inject(Sesion);
   const router = inject(Router);
   const esInterna = peticion.url.startsWith('/api/interno/');
+  // Con sesión, el chat también lleva el token: así el servidor sabe de quién es el historial.
+  const esChat = peticion.url.startsWith('/api/chat');
   const token = sesion.token();
   const conToken =
-    esInterna && token ? peticion.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : peticion;
+    (esInterna || esChat) && token ? peticion.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : peticion;
 
   return siguiente(conToken).pipe(
     catchError((error) => {
-      if (esInterna && error.status === 401) {
+      if ((esInterna || (esChat && token)) && error.status === 401) {
         sesion.cerrar();
         router.navigateByUrl('/login');
       }

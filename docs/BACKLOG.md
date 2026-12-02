@@ -37,6 +37,10 @@ Decisiones caras de cambiar después:
 15. Como ciudadano, quiero preguntar en lenguaje natural sobre la acción internacional de Bogotá, para encontrar respuestas sin saber filtrar ni armar reportes. Requiere: #2
 16. Como servidor público, quiero preguntar en lenguaje natural sobre los datos de GLOBO, para resolver consultas de gestión rápidamente. Requiere: #3
 17. Como servidor público, quiero consultar cada mañana un resumen de noticias, reconocimientos y oportunidades de cooperación internacional vinculados con necesidades de Bogotá, para identificar a quién contactar y qué alianzas explorar. Requiere: #3
+17a. Como servidor público, quiero ver en el área interna la edición más reciente del resumen de cooperación internacional, con cada novedad explicada, para saber qué merece atención hoy. Requiere: #3
+17b. Como servidor público, quiero que cada mañana el sistema arme solo la edición del día a partir de un catálogo de fuentes, para no buscar las novedades a mano. Requiere: #17a
+17c. Como servidor público, quiero que las novedades se ordenen según las necesidades del Distrito publicadas y las prioridades de la CDRI, para ver primero las que más importan a Bogotá. Requiere: #17b
+17d. Como servidor público, quiero que el chatbot conserve mi historial de conversaciones, para retomarlo al volver sin repetir mis preguntas. Requiere: #16
 18. Como persona que investiga, analiza o consulta la acción internacional de Bogotá, quiero conectar GLOBO al asistente de IA que ya uso, para consultar y citar sus datos públicos desde mi propio entorno. Requiere: #2
 19. Como servidor público, quiero publicar las soluciones que Bogotá puede aportar al mundo, para posicionar a la ciudad como referente. Requiere: #3
 

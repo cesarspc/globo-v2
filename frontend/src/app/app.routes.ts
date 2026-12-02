@@ -83,6 +83,12 @@ export const routes: Routes = [
     title: 'Registrar interacción · GLOBO',
   },
   {
+    path: 'interno/resumen-diario',
+    loadComponent: () => import('./resumen-diario/resumen-diario').then((m) => m.ResumenDiario),
+    canActivate: [exigirSesion],
+    title: 'Resumen diario · GLOBO',
+  },
+  {
     path: 'interno/publicar-necesidad',
     loadComponent: () => import('./necesidades/publicar-necesidad').then((m) => m.PublicarNecesidad),
     canActivate: [exigirSesion],

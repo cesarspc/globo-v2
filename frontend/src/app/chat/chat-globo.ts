@@ -1,10 +1,11 @@
 import { HttpClient, HttpEventType } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, effect, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { filter, finalize, switchMap, tap, timer } from 'rxjs';
 import { Grafica } from '../graficas/dibujante-de-graficas';
+import { Sesion } from '../interno/sesion';
 import { GraficaDeReporte } from '../reportes/grafica-de-reporte';
 import { DatosTablaReporte, TablaDeReporte } from '../reportes/tabla-de-reporte';
 
@@ -30,6 +31,14 @@ interface Respuesta {
   reporte?: VistaReporte;
   reportes?: { titulo: string; enlace: string }[];
 }
+
+interface TurnoGuardado {
+  pregunta: string;
+  respuesta: Respuesta;
+}
+
+/** "¿Y en 2025?", "También…", "Ahora…": una pregunta que sigue a la anterior y no abre un tema nuevo. */
+const esSeguimiento = (pregunta: string) => /^[¿\s]*(?:y\b|tambi[eé]n\b|ahora\b)/i.test(pregunta);
 
 interface EventoChat {
   etapa?: string;
@@ -60,6 +69,7 @@ export class ChatGlobo {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly destruir = inject(DestroyRef);
+  protected readonly sesion = inject(Sesion);
   private readonly lanzador = viewChild<ElementRef<HTMLButtonElement>>('lanzador');
   private readonly campo = viewChild<ElementRef<HTMLTextAreaElement>>('campo');
   private readonly conversacion = viewChild<ElementRef<HTMLDivElement>>('conversacion');
@@ -75,6 +85,17 @@ export class ChatGlobo {
     'Genera un reporte por administración',
     'Muéstrame reportes publicados',
   ];
+
+  constructor() {
+    // Con sesión, el chat muestra el historial guardado del servidor; sin ella (o al cerrarla), queda vacío.
+    effect(() => {
+      if (this.sesion.nombre()) {
+        this.cargarHistorial();
+      } else {
+        this.vaciar();
+      }
+    });
+  }
 
   protected abrir(): void {
     this.abierto.set(true);
@@ -96,10 +117,14 @@ export class ChatGlobo {
 
   protected reiniciar(): void {
     if (this.ocupado()) return;
-    this.contexto = '';
-    this.turnos.set([]);
-    this.texto.set('');
+    this.vaciar();
     this.alRenderizar(() => this.campo()?.nativeElement.focus());
+  }
+
+  /** El historial guardado pasa al archivo en el servidor: aquí solo se vacía la pantalla. */
+  protected borrarHistorial(): void {
+    if (this.ocupado()) return;
+    this.http.post('/api/interno/chat/historial/borrar', {}).subscribe({ next: () => this.vaciar() });
   }
 
   protected enviar(evento?: Event, pregunta = this.texto()): void {
@@ -165,7 +190,7 @@ export class ChatGlobo {
           this.alFinal();
           return;
         }
-        if (!/^[¿\s]*(?:y\b|tambi[eé]n\b|ahora\b)/i.test(consulta.pregunta) || !this.contexto) {
+        if (!esSeguimiento(consulta.pregunta) || !this.contexto) {
           this.contexto = consulta.pregunta;
         }
         this.actualizarTurno(indice, { consulta, respuesta });
@@ -178,6 +203,24 @@ export class ChatGlobo {
         });
         this.alFinal();
       },
+    });
+  }
+
+  private vaciar(): void {
+    this.contexto = '';
+    this.turnos.set([]);
+    this.texto.set('');
+  }
+
+  private cargarHistorial(): void {
+    this.http.get<TurnoGuardado[]>('/api/interno/chat/historial').subscribe((guardado) => {
+      this.contexto = '';
+      for (const turno of guardado) {
+        if (!esSeguimiento(turno.pregunta) || !this.contexto) this.contexto = turno.pregunta;
+      }
+      this.turnos.set(
+        guardado.map((t) => ({ consulta: { pregunta: t.pregunta, anterior: '' }, respuesta: t.respuesta })),
+      );
     });
   }
 

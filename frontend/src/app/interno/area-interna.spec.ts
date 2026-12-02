@@ -167,4 +167,26 @@ describe('Área interna', () => {
     await harness.fixture.whenStable();
     expect(router.url).toBe('/interno/publicar-necesidad');
   });
+
+  it('sin sesión, abrir el resumen diario lleva a iniciar sesión', async () => {
+    await RouterTestingHarness.create('/interno/resumen-diario');
+
+    expect(router.parseUrl(router.url).queryParams['destino']).toBe('/interno/resumen-diario');
+  });
+
+  it('el panel de trabajo ofrece "Resumen diario", que lleva a la pantalla', async () => {
+    const harness = await RouterTestingHarness.create('/login');
+    enviarFormulario(harness, 'servidor.demo', 'globo2026');
+    http.expectOne({ method: 'POST', url: '/api/sesion' }).flush({ token: 'token-de-prueba', nombre: 'Servidor Demo' });
+    await harness.fixture.whenStable();
+
+    const enlaces = Array.from(harness.routeNativeElement!.querySelectorAll('a'));
+    enlaces.find((a) => a.textContent!.includes('Resumen diario'))!.click();
+    await harness.fixture.whenStable();
+
+    expect(router.url).toBe('/interno/resumen-diario');
+    http.expectOne('/api/interno/resumen-diario').flush({ edicion: null });
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.textContent).toContain('Todavía no hay una edición del resumen');
+  });
 });

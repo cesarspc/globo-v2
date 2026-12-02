@@ -54,4 +54,15 @@ describe('Interceptor de sesión', () => {
     expect(TestBed.inject(Sesion).nombre()).toBeNull();
     expect(TestBed.inject(Router).url).toBe('/login');
   });
+
+  it('envía el token también en las consultas del chat cuando hay sesión, y no cuando no la hay', () => {
+    const cliente = TestBed.inject(HttpClient);
+
+    cliente.post('/api/chat/flujo', {}).subscribe();
+    expect(http.expectOne('/api/chat/flujo').request.headers.has('Authorization')).toBe(false);
+
+    iniciarSesion();
+    cliente.post('/api/chat/flujo', {}).subscribe();
+    expect(http.expectOne('/api/chat/flujo').request.headers.get('Authorization')).toBe('Bearer token-de-prueba');
+  });
 });

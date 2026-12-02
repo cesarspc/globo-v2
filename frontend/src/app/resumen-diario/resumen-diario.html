@@ -1,0 +1,47 @@
+<main class="contenido">
+  <a routerLink="/interno">← Volver al panel de trabajo</a>
+  <h1 class="titulo-seccion">Resumen diario de cooperación internacional</h1>
+
+  @if (error()) {
+    <p class="error" role="alert">No se pudo cargar el resumen. Intenta recargar la página.</p>
+  } @else if (edicion() === null) {
+    <p class="aviso-resumen" role="status">Todavía no hay una edición del resumen.</p>
+  } @else if (edicion(); as edicion) {
+    <p class="edicion-fecha">
+      Edición del <time [attr.datetime]="edicion.fecha">{{ edicion.fecha | date: 'dd/MM/yyyy' }}</time>
+      @if (edicion.ejemplo) {
+        <span class="rotulo-ejemplo">Ejemplo: datos ficticios, no son noticias reales</span>
+      }
+    </p>
+
+    @if (pendiente()) {
+      <p class="aviso-pendiente" role="status">
+        La actualización de hoy quedó pendiente. Se muestra la última edición, del {{ edicion.fecha | date: 'dd/MM/yyyy' }}.
+      </p>
+    }
+
+    @if (edicion.novedades.length === 0) {
+      <p class="aviso-resumen" role="status">La edición de hoy no tiene novedades.</p>
+    }
+
+    @for (novedad of edicion.novedades; track novedad.titulo) {
+      <article class="novedad">
+        <p class="novedad-tipo">{{ tipo(novedad) }}</p>
+        <h2 class="novedad-titulo">{{ novedad.titulo }}</h2>
+        <p class="novedad-datos">
+          <time [attr.datetime]="novedad.fecha">{{ novedad.fecha | date: 'dd/MM/yyyy' }}</time>
+          ·
+          <a class="novedad-fuente" [href]="novedad.fuenteUrl" target="_blank" rel="noopener noreferrer">{{ novedad.fuenteNombre }}</a>
+        </p>
+        <p class="novedad-relevancia"><strong>Por qué importa:</strong> {{ novedad.relevancia }}</p>
+        @if (novedad.respondeA) {
+          <p class="novedad-responde">Responde a: {{ novedad.respondeA }}</p>
+        }
+        @if (novedad.tipo === 'CONVOCATORIA') {
+          <p class="novedad-contacto">Contacto: {{ novedad.contacto ?? 'pendiente' }}</p>
+          <p class="novedad-plazo">Plazo: {{ novedad.plazo ? (novedad.plazo | date: 'dd/MM/yyyy') : 'pendiente' }}</p>
+        }
+      </article>
+    }
+  }
+</main>

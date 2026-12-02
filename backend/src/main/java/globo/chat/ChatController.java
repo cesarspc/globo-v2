@@ -16,6 +16,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -54,17 +56,19 @@ class ChatController {
     private final ClaudeChat claude;
     private final ReportesEnChat reportes;
     private final JsonMapper json;
+    private final HistorialDelChat historial;
     private final int maxTurnos;
     private final Clock reloj = Clock.systemUTC();
     private long minuto;
     private int turnos;
 
     ChatController(EvidenciaInteracciones datos, ClaudeChat claude, ReportesEnChat reportes, JsonMapper json,
-                   @Value("${chat.turnos-por-minuto}") int maxTurnos) {
+                   HistorialDelChat historial, @Value("${chat.turnos-por-minuto}") int maxTurnos) {
         this.datos = datos;
         this.claude = claude;
         this.reportes = reportes;
         this.json = json;
+        this.historial = historial;
         this.maxTurnos = Math.max(1, maxTurnos);
     }
 
@@ -74,12 +78,15 @@ class ChatController {
     }
 
     @PostMapping(value = "/api/chat/flujo", produces = "application/x-ndjson")
-    ResponseEntity<StreamingResponseBody> flujo(@RequestBody Pregunta solicitud) {
+    ResponseEntity<StreamingResponseBody> flujo(@RequestBody Pregunta solicitud, @AuthenticationPrincipal Jwt token) {
+        // El usuario se toma antes del streaming: la respuesta se escribe desde otro hilo.
+        String usuario = token == null ? null : token.getSubject();
         return ResponseEntity.ok().header("Cache-Control", "no-store").header("X-Accel-Buffering", "no")
                 .body(salida -> {
                     try {
                         var respuesta = preguntar(solicitud, etapa -> escribir(salida, new Evento(etapa, null, null)));
                         if (respuesta.getBody() instanceof Respuesta bien) {
+                            guardarTurno(usuario, solicitud, bien);
                             escribir(salida, new Evento(null, bien, null));
                         } else if (respuesta.getBody() instanceof ErrorChat fallo) {
                             escribir(salida, new Evento(null, null, fallo.mensaje()));
@@ -91,6 +98,18 @@ class ChatController {
                         escribir(salida, new Evento(null, null, "No se pudo completar la consulta. Intenta de nuevo."));
                     }
                 });
+    }
+
+    /** Solo con sesión iniciada. Si falla, el chat sigue: se registra el error y el servidor recibe su respuesta. */
+    private void guardarTurno(String usuario, Pregunta solicitud, Respuesta respuesta) {
+        if (usuario == null) {
+            return;
+        }
+        try {
+            historial.guardar(usuario, limpiar(solicitud.pregunta()), respuesta);
+        } catch (RuntimeException fallo) {
+            LOG.warn("chat_historial fallo={}", fallo.getClass().getSimpleName());
+        }
     }
 
     private void escribir(OutputStream salida, Evento evento) {
