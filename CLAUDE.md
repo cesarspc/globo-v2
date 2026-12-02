@@ -8,6 +8,7 @@ GLOBO 2.0 abre esa información a la ciudadanía, empresas, instituciones y soci
 - Reto oficial: `Ficha_Reto2_Globo.pdf` (Secretaría General + Universidad Distrital).
 - Referencia visual, modelo de datos y catálogos de GLOBO 1.0: [DESIGN.md](DESIGN.md).
 - Backlog de historias: [docs/BACKLOG.md](docs/BACKLOG.md).
+- Próximas historias sobre el resumen diario de cooperación y el acceso externo mediante MCP: [docs/HU-17-18.md](docs/HU-17-18.md).
 
 ## Decisiones tomadas
 - **Idioma:** todo el prototipo en español.
@@ -20,7 +21,7 @@ GLOBO 2.0 abre esa información a la ciudadanía, empresas, instituciones y soci
 - **Datos:** no hay acceso a la base real de GLOBO 1.0. Tenemos un reporte exportado de mayo de 2026, que **no se versiona** porque contiene datos personales.
   - El prototipo usa **datos mock** con la estructura y los catálogos de ese reporte (ver DESIGN.md).
   - **Nunca se copian textos ni filas reales** a los datos mock.
-- **Noticias internacionales:** encontrar la mejor forma de obtenerlas es parte del reto. La fuente está por decidir.
+- **Noticias internacionales:** la búsqueda puntual (#11) y el resumen diario para el área interna (#17) son recorridos distintos. Las fuentes iniciales del resumen están por definir con la CDRI.
 - **Sin flujo de aprobación:** el flujo de revisión de GLOBO 1.0 (CDRI/Admin) no entra en el prototipo. Una interacción registrada queda disponible de inmediato.
 - **Convocatorias:** las becas, cursos y similares son las interacciones con `esAplicacion` = SI.
 - **Reportes:**

@@ -36,9 +36,13 @@ Decisiones caras de cambiar después:
 14. Como servidor público, quiero guardar un reporte y publicarlo en una categoría, para que los ciudadanos consulten por categorías los reportes que considero relevantes. Requiere: #13
 15. Como ciudadano, quiero preguntar en lenguaje natural sobre la acción internacional de Bogotá, para encontrar respuestas sin saber filtrar ni armar reportes. Requiere: #2
 16. Como servidor público, quiero preguntar en lenguaje natural sobre los datos de GLOBO, para resolver consultas de gestión rápidamente. Requiere: #3
-17. Como servidor público, quiero publicar las soluciones que Bogotá puede aportar al mundo, para posicionar a la ciudad como referente. Requiere: #3
+17. Como servidor público, quiero consultar cada mañana un resumen de noticias, reconocimientos y oportunidades de cooperación internacional vinculados con necesidades de Bogotá, para identificar a quién contactar y qué alianzas explorar. Requiere: #3
+18. Como persona que investiga, analiza o consulta la acción internacional de Bogotá, quiero conectar GLOBO al asistente de IA que ya uso, para consultar y citar sus datos públicos desde mi propio entorno. Requiere: #2
+19. Como servidor público, quiero publicar las soluciones que Bogotá puede aportar al mundo, para posicionar a la ciudad como referente. Requiere: #3
 
-La #17 no es prioritaria.
+La #19 no es prioritaria.
+
+El alcance y la propuesta técnica de las HU 17 y 18 están en [Resumen diario y MCP de GLOBO](HU-17-18.md).
 
 ## Pendiente por confirmar
 - **#4d, listas del plan de desarrollo:** DESIGN.md trae solo los valores más frecuentes. Hacen falta las listas completas de objetivos, estrategias, políticas, programas y ODS; si no están, se usan las del reporte.
