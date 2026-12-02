@@ -3,6 +3,7 @@ package globo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
@@ -13,14 +14,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** HU 18a y 18b: el MCP de GLOBO (Streamable HTTP sin estado) contra los datos mock (V2__datos_mock.sql). */
-@SpringBootTest
+@SpringBootTest(properties = "globo.mcp.token=token-mcp-para-pruebas")
 @AutoConfigureMockMvc
 class McpTest {
+    private static final String AUTORIZACION = "Bearer token-mcp-para-pruebas";
 
     @Autowired
     MockMvc mvc;
@@ -30,6 +33,7 @@ class McpTest {
 
     String enviar(String mensaje) throws Exception {
         return mvc.perform(post("/mcp").contentType(MediaType.APPLICATION_JSON)
+                        .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)
                         .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM).content(mensaje))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -47,7 +51,7 @@ class McpTest {
     }
 
     @Test
-    void unClienteSeConectaSinCredencialesYDescubreLasHerramientasDeSoloLectura() throws Exception {
+    void unClienteSeConectaConElTokenYDescubreLasHerramientasDeSoloLectura() throws Exception {
         String inicio = enviar("""
                 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",
                  "capabilities":{},"clientInfo":{"name":"prueba","version":"1"}}}""");
@@ -56,6 +60,7 @@ class McpTest {
         assertThat((String) JsonPath.read(inicio, "$.result.serverInfo.name")).isEqualTo("globo");
 
         mvc.perform(post("/mcp").contentType(MediaType.APPLICATION_JSON)
+                        .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)
                         .content("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"))
                 .andExpect(status().isAccepted());
 
@@ -70,7 +75,23 @@ class McpTest {
 
     @Test
     void sinFlujoSseNiSesionUnGetRecibe405() throws Exception {
-        mvc.perform(get("/mcp")).andExpect(status().isMethodNotAllowed());
+        mvc.perform(get("/mcp").header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    void rechazaElAccesoSinTokenOConUnoIncorrecto() throws Exception {
+        String listar = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
+        mvc.perform(post("/mcp").contentType(MediaType.APPLICATION_JSON).content(listar))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
+        for (String autorizacion : List.of("Bearer distinto", "Basic token-mcp-para-pruebas")) {
+            mvc.perform(post("/mcp").contentType(MediaType.APPLICATION_JSON)
+                            .header(HttpHeaders.AUTHORIZATION, autorizacion)
+                            .content(listar))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
+        }
     }
 
     @Test

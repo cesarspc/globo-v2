@@ -16,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Servidor Model Context Protocol (MCP) de GLOBO, con transporte Streamable HTTP sin estado: cada mensaje JSON-RPC
  * llega por POST y se responde con un solo JSON. No hay sesión, ni flujo SSE (un GET recibe 405), ni DELETE, porque
- * el WAF de la Alcaldía solo deja pasar GET y POST. Es público y de solo lectura, como el portal.
+ * el WAF de la Alcaldía solo deja pasar GET y POST. Consulta datos públicos de solo lectura con un token Bearer.
  */
 @RestController
 class McpController {

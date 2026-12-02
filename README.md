@@ -41,16 +41,38 @@ El constructor y la herramienta `armar_reporte` aceptan `grafica` con `auto`, `b
 
 ## MCP de GLOBO (asistentes de IA externos)
 
-GLOBO es también un servidor [Model Context Protocol](https://modelcontextprotocol.io) público y de solo lectura. Con él, un asistente compatible consulta las interacciones públicas y arma reportes, y cita el enlace a GLOBO de cada resultado. El asistente redacta la respuesta con su propio modelo; GLOBO solo entrega los datos.
+GLOBO es también un servidor [Model Context Protocol](https://modelcontextprotocol.io) de solo lectura. Con él, un asistente compatible consulta las interacciones públicas y arma reportes, y cita el enlace a GLOBO de cada resultado. El asistente redacta la respuesta con su propio modelo; GLOBO solo entrega los datos.
 
-- **URL:** `http://localhost:8080/mcp` (transporte Streamable HTTP sin estado: todo va por POST y no hay sesión, por el WAF que solo deja pasar GET y POST).
-- **Sin usuario ni contraseña.** Por ahora solo funciona en local; exponerlo fuera (HTTPS, WAF, cuotas) es otra historia.
+- **Transporte.** Streamable HTTP sin estado en `/mcp`.
+- **Autenticación.** Cada petición envía `Authorization: Bearer <token>`. El backend compara el valor con `GLOBO_MCP_TOKEN`. Una petición sin un token válido recibe `401`. Una variable vacía deja el MCP sin acceso.
+- **Local.** Guarda un token aleatorio en `GLOBO_MCP_TOKEN` en el `.env` local y recrea el backend con `docker compose up -d --build backend`. La URL predeterminada es `http://localhost:8080/mcp`. Si el puerto está ocupado, configura `GLOBO_BACKEND_PORT=8081` y usa `http://localhost:8081/mcp`.
+- **Despliegue.** Configura `GLOBO_MCP_TOKEN` como secreto del backend y conserva la cabecera `Authorization` al publicar `/mcp` por HTTPS. En el cliente usa la URL HTTPS del despliegue y el valor configurado en ese entorno. También configura `GLOBO_URL_PORTAL` con la URL pública del portal para que los enlaces devueltos sean accesibles.
 
 Para conectarlo en Claude Code:
+```powershell
+$tokenGlobo = (Get-Content .env | Where-Object { $_ -match '^GLOBO_MCP_TOKEN=' }) -replace '^GLOBO_MCP_TOKEN=', ''
+$puertoGlobo = (Get-Content .env | Where-Object { $_ -match '^GLOBO_BACKEND_PORT=' }) -replace '^GLOBO_BACKEND_PORT=', ''
+if (!$puertoGlobo) { $puertoGlobo = 8080 }
+claude mcp add --transport http globo "http://localhost:$puertoGlobo/mcp" --header "Authorization: Bearer $tokenGlobo"
 ```
-claude mcp add --transport http globo http://localhost:8080/mcp
+En otros clientes, agrega un servidor de tipo Streamable HTTP con la URL de ese entorno y configura la misma cabecera. Para una conexión anterior creada sin credenciales, actualiza su configuración con el token.
+
+La configuración de Codex de este proyecto usa el puerto local `8081` y lee el token de la variable de entorno. Para abrir Codex desde PowerShell con el token del `.env`, ejecuta estos comandos desde la raíz del proyecto:
+
+```powershell
+$env:GLOBO_MCP_TOKEN = (Get-Content .env | Where-Object { $_ -match '^GLOBO_MCP_TOKEN=' }) -replace '^GLOBO_MCP_TOKEN=', ''
+codex
 ```
-En otros clientes, agrega un servidor MCP remoto de tipo HTTP («Streamable HTTP») con la misma URL.
+
+Para comprobar el despliegue directamente, ejecuta esta petición con `GLOBO_MCP_TOKEN` cargado en tu entorno de prueba y reemplaza la URL por la del backend:
+
+```bash
+curl --fail-with-body 'https://globo.example/mcp' \
+  -H "Authorization: Bearer $GLOBO_MCP_TOKEN" \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'Content-Type: application/json' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
 
 ### Herramientas
 | Herramienta | Qué hace |
