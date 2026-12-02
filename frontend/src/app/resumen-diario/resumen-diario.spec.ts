@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { ResumenDiario } from './resumen-diario';
 
 describe('ResumenDiario', () => {
@@ -52,6 +53,38 @@ describe('ResumenDiario', () => {
 
   const edicion = (novedades: unknown[], ejemplo = false) => ({ edicion: { fecha: '2026-12-01', ejemplo, novedades } });
 
+  it('muestra el progreso y conserva la edición mientras se consulta otra', async () => {
+    const fixture = TestBed.createComponent(ResumenDiario);
+    const original = { ...edicion([noticia], true), puedeRegenerar: true };
+    http.expectOne('/api/interno/resumen-diario').flush(original);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const opciones = el.querySelector('details')!;
+    expect(opciones.open).toBe(false);
+    opciones.open = true;
+    vi.useFakeTimers();
+    try {
+      opciones.querySelector('button')!.click();
+      http.expectOne({ url: '/api/interno/resumen-diario/regenerar', method: 'POST' }).flush(null);
+      await vi.advanceTimersByTimeAsync(0);
+      http.expectOne('/api/interno/resumen-diario').flush({ ...original, etapa: 'REDACCION' });
+      fixture.detectChanges();
+      expect(el.querySelector('.progreso-boletin')?.textContent).toContain('La IA relaciona');
+      expect(el.querySelector('.novedad-titulo')?.textContent).toContain(noticia.titulo);
+      expect(opciones.querySelector('button')?.disabled).toBe(true);
+      await vi.advanceTimersByTimeAsync(1200);
+      http.expectOne('/api/interno/resumen-diario').flush({
+        ...edicion([reconocimiento]), puedeRegenerar: true, etapa: 'LISTA',
+      });
+      fixture.detectChanges();
+      expect(el.querySelector('.novedad-titulo')?.textContent).toContain(reconocimiento.titulo);
+      expect(opciones.querySelector('button')?.disabled).toBe(false);
+      http.verify();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('muestra la fecha de la edición y cada novedad con titular, fecha, fuente enlazada, tipo y por qué importa', async () => {
     const el = await abrir(edicion([noticia, reconocimiento]));
 
@@ -89,7 +122,7 @@ describe('ResumenDiario', () => {
 
   it('una edición de ejemplo se rotula como ejemplo', async () => {
     const deEjemplo = await abrir(edicion([noticia], true));
-    expect(deEjemplo.querySelector('.rotulo-ejemplo')!.textContent).toContain('Ejemplo');
+    expect(deEjemplo.querySelector('.rotulo-ejemplo')!.textContent).toContain('Edición de demostración');
 
     const real = await abrir(edicion([noticia], false));
     expect(real.querySelector('.rotulo-ejemplo')).toBeNull();

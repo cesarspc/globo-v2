@@ -1,9 +1,14 @@
 package globo.resumen;
 
+import globo.resumen.ArmadoDeEdicion.Etapa;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** La edición más reciente del resumen diario de cooperación internacional (área interna, con token). */
@@ -16,26 +21,45 @@ public class ResumenDiarioController {
     record Edicion(LocalDate fecha, boolean ejemplo, List<Novedad> novedades) {}
 
     /** La edición es nula cuando todavía no hay ninguna guardada. Pendiente: el último intento de armar la edición falló. */
-    record Resumen(Edicion edicion, boolean actualizacionPendiente) {}
+    record Resumen(Edicion edicion, boolean actualizacionPendiente, boolean puedeRegenerar, Etapa etapa) {}
 
     private record FilaEdicion(int id, LocalDate fecha, boolean ejemplo) {}
 
     private final JdbcClient jdbc;
+    private final ArmadoDeEdicion armado;
+    private final boolean puedeRegenerar;
+    private volatile Etapa etapa;
 
-    ResumenDiarioController(JdbcClient jdbc) {
+    ResumenDiarioController(JdbcClient jdbc, ArmadoDeEdicion armado,
+                            @Value("${resumen.regenerar-demo}") boolean puedeRegenerar) {
         this.jdbc = jdbc;
+        this.armado = armado;
+        this.puedeRegenerar = puedeRegenerar;
     }
 
     @GetMapping("/api/interno/resumen-diario")
     Resumen resumenDiario() {
         // FETCH FIRST es SQL estándar y sirve igual en PostgreSQL y en Oracle 19c.
-        return jdbc.sql("SELECT id, fecha, ejemplo FROM edicion_resumen ORDER BY fecha DESC FETCH FIRST 1 ROWS ONLY")
+        Etapa actual = etapa;
+        Edicion edicion = jdbc.sql("SELECT id, fecha, ejemplo FROM edicion_resumen ORDER BY fecha DESC FETCH FIRST 1 ROWS ONLY")
                 .query((rs, fila) -> new FilaEdicion(rs.getInt("id"), rs.getDate("fecha").toLocalDate(),
                         rs.getInt("ejemplo") == 1))
                 .optional()
-                .map(edicion -> new Resumen(new Edicion(edicion.fecha(), edicion.ejemplo(), novedades(edicion.id())),
-                        pendiente()))
-                .orElse(new Resumen(null, pendiente()));
+                .map(fila -> new Edicion(fila.fecha(), fila.ejemplo(), novedades(fila.id())))
+                .orElse(null);
+        return new Resumen(edicion, pendiente(), puedeRegenerar, actual);
+    }
+
+    @PostMapping("/api/interno/resumen-diario/regenerar")
+    synchronized ResponseEntity<Void> regenerar() {
+        if (!puedeRegenerar) return ResponseEntity.notFound().build();
+        Etapa actual = etapa;
+        if (actual == Etapa.FUENTES || actual == Etapa.SELECCION || actual == Etapa.REDACCION
+                || actual == Etapa.PUBLICACION) return ResponseEntity.accepted().build();
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Bogota"));
+        etapa = Etapa.FUENTES;
+        Thread.startVirtualThread(() -> armado.regenerar(hoy, avance -> etapa = avance));
+        return ResponseEntity.accepted().build();
     }
 
     private boolean pendiente() {

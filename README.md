@@ -47,7 +47,7 @@ Usa un nombre nuevo para cada copia. `verificar` restaura en una base temporal, 
 
 ## Chat de GLOBO
 
-«Pregúntale a GLOBO» está disponible durante la sesión institucional. Sin sesión aparece en Interacciones, Mis convenios, Reportes y Reportes publicados. Ambos accesos consultan las mismas interacciones públicas. El backend calcula cifras de países y aliados con el catálogo, activa la búsqueda web para información externa o actual y muestra sus fuentes por separado.
+«Pregúntale a GLOBO» aparece en todo el portal ciudadano y en el área interna. El acceso ciudadano consulta las interacciones y reportes de GLOBO. Si una pregunta requiere fuentes externas, el chat explica que la búsqueda web está reservada a las sesiones institucionales. Con sesión, el backend decide automáticamente si conviene buscar una fuente externa sobre cooperación, GLOBO o temas de interés público. La decisión usa reglas locales y la evidencia disponible en GLOBO. Claude recibe como máximo una búsqueda por turno habilitado.
 
 Para habilitar las respuestas en vivo, guarda tu clave de Claude en `ANTHROPIC_API_KEY` en el `.env` local y vuelve a crear el contenedor de backend. Las pruebas automatizadas usan respuestas simuladas y funcionan sin la clave.
 
@@ -106,6 +106,10 @@ Los valores válidos de estado, entidad y país vienen en el esquema de la herra
 - **Filtro inválido, página que no existe, código mal escrito o inexistente, opción de reporte que no existe:** la herramienta responde con `isError: true` y una lista de `errores` en español, para que el asistente corrija y vuelva a intentar.
 - **Herramienta que no existe:** error JSON-RPC `-32602`. **Método no ofrecido** (por ejemplo `resources/list`): `-32601`. **Mensaje que no es JSON:** `-32700`.
 - Nada de lo que llega por el MCP modifica datos.
+
+## Actualización del resumen para la demo
+
+Con `RESUMEN_REGENERAR_DEMO=true` y sesión institucional, abre **Opciones de la edición → Volver a investigar hoy**. El panel muestra la consulta de fuentes, la selección, la redacción y la publicación. Si no hay novedades publicables o se produce un error, se conserva la edición visible. La opción está deshabilitada por defecto en despliegues que no configuren esa variable.
 
 ## Datos mock
 Las migraciones de Flyway cargan unas 50 interacciones ficticias, basadas en la estructura y los catálogos del reporte de GLOBO 1.0.

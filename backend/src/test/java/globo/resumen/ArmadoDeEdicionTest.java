@@ -98,6 +98,28 @@ class ArmadoDeEdicionTest {
     }
 
     @Test
+    void laRegeneracionPublicaConAvancesYConservaLaEdicionSiFalla() throws Exception {
+        modeloExplicaTodo();
+        fuentesEntregan(candidato("Primera versión", "https://example.org/primera"));
+        armado.armar(HOY);
+        fuentesEntregan(candidato("Edición revisada", "https://example.org/nueva"));
+        var etapas = new ArrayList<ArmadoDeEdicion.Etapa>();
+        armado.regenerar(HOY, etapas::add);
+        assertThat(etapas).containsExactly(ArmadoDeEdicion.Etapa.FUENTES, ArmadoDeEdicion.Etapa.SELECCION,
+                ArmadoDeEdicion.Etapa.REDACCION, ArmadoDeEdicion.Etapa.PUBLICACION, ArmadoDeEdicion.Etapa.LISTA);
+        assertThat(ediciones(HOY)).isOne();
+        assertThat(titulosDeLaEdicion()).containsExactly("Edición revisada");
+
+        fuentesEntregan();
+        armado.regenerar(HOY, etapas::add);
+        assertThat(etapas.getLast()).isEqualTo(ArmadoDeEdicion.Etapa.SIN_NOVEDADES);
+        doThrow(new IllegalStateException("Fuente caída")).when(fuentes).leer();
+        armado.regenerar(HOY, etapas::add);
+        assertThat(etapas.getLast()).isEqualTo(ArmadoDeEdicion.Etapa.ERROR);
+        assertThat(titulosDeLaEdicion()).containsExactly("Edición revisada");
+    }
+
+    @Test
     void armarGuardaLaEdicionDeLaFechaConSusNovedades() throws Exception {
         fuentesEntregan(candidato("Convocatoria de prueba", "https://example.org/convocatoria"));
         when(redactor.redactar(anyList(), anyList())).thenReturn(List.of(new Redaccion(

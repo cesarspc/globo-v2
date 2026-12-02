@@ -61,6 +61,13 @@ class ResumenDiarioInternoTest {
     @Test
     void sinTokenNoEntregaElResumenDiario() throws Exception {
         mvc.perform(get("/api/interno/resumen-diario")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/interno/resumen-diario/regenerar")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void laRegeneracionEstaDesactivadaPorDefecto() throws Exception {
+        mvc.perform(post("/api/interno/resumen-diario/regenerar").header("Authorization", "Bearer " + token()))
+                .andExpect(status().isNotFound());
     }
 
     @Test

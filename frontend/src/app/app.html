@@ -71,6 +71,6 @@
     </footer>
   }
 </div>
-@if (mostrarChat()) {
+@if (!esLogin()) {
   <app-chat-globo />
 }

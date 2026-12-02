@@ -21,8 +21,6 @@ export class App {
 
   protected readonly menuAbierto = signal(false);
   protected readonly esInterno = computed(() => /^\/interno(?:\/|$)/.test(this.url()));
-  protected readonly mostrarChat = computed(() => !this.esLogin() && (this.sesion.nombre() !== null
-    || ['/interacciones', '/mis-convenios', '/reportes', '/reportes-publicados'].includes(this.url())));
   protected readonly esTablero = computed(() => this.url() === '/interno');
   protected readonly esLogin = computed(() => this.url() === '/login');
   protected readonly grupos = [

@@ -111,31 +111,54 @@ class ChatTest {
     }
 
     @Test
-    void ofreceLaWebSinActivarlaYPresentaSusCitasTrasConfirmar() throws Exception {
-        preguntar("{\"pregunta\":\"¿Cuál es la tasa de inflación de Marte?\"}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.ofrecerWeb").value(true));
-        verify(claude).responder(anyString(), anyString(), eq(false));
+    void elCiudadanoRecibeUnaExplicacionYElIndicadorDelClienteNoHabilitaLaWeb() throws Exception {
+        String pregunta = "{\"pregunta\":\"¿Cuál es el mejor país en ciclorrutas?\",\"buscarWeb\":true}";
+        preguntar(pregunta).andExpect(status().isOk())
+                .andExpect(jsonPath("$.texto").value(org.hamcrest.Matchers.containsString(
+                        "El chat ciudadano no realiza búsquedas web")))
+                .andExpect(jsonPath("$.fuentesWeb").isEmpty())
+                .andExpect(jsonPath("$.ofrecerWeb").value(false));
 
-        when(claude.responder(anyString(), anyString(), eq(true))).thenReturn(
-                new ClaudeChat.Respuesta("Resultado externo", List.of(
-                        new ClaudeChat.FuenteWeb("Fuente de prueba", "https://example.org/fuente")), false));
-        preguntar("{\"pregunta\":\"¿Cuál es la tasa de inflación de Marte?\",\"buscarWeb\":true}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.fuentesWeb[0].url").value("https://example.org/fuente"))
-                .andExpect(jsonPath("$.fuentesGlobo").isEmpty()).andExpect(jsonPath("$.ofrecerWeb").value(false));
-        verify(claude).responder(anyString(), anyString(), eq(true));
+        var llamada = mvc.perform(post("/api/chat/flujo").contentType(MediaType.APPLICATION_JSON).content(pregunta))
+                .andExpect(request().asyncStarted()).andReturn();
+        mvc.perform(asyncDispatch(llamada)).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("El chat ciudadano no realiza b")));
+        verifyNoInteractions(claude);
     }
 
     @Test
-    void consultaAutomaticamenteLaWebParaFuentesOficialesYPreservaElAlcanceLocal() throws Exception {
-        preguntar("{\"pregunta\":\"¿Cuál es el sitio oficial de la Alcaldía de Bogotá?\"}")
-                .andExpect(status().isOk());
-        verify(claude).responder(eq("¿Cuál es el sitio oficial de la Alcaldía de Bogotá?"), anyString(), eq(true));
-        preguntar("{\"pregunta\":\"¿Cuántas interacciones están registradas en GLOBO?\"}")
-                .andExpect(status().isOk());
-        verify(claude).responder(eq("¿Cuántas interacciones están registradas en GLOBO?"), anyString(), eq(false));
-        preguntar("{\"pregunta\":\"¿Cuál es el sitio oficial de la Alcaldía de Bogotá? Sin usar la web.\"}")
-                .andExpect(status().isOk());
-        verify(claude).responder(eq("¿Cuál es el sitio oficial de la Alcaldía de Bogotá? Sin usar la web."), anyString(), eq(false));
+    void laSesionBuscaFuentesExternasAutomaticamenteYRespetaUnaPeticionLocal() throws Exception {
+        String autorizacion = autorizacion();
+        String pregunta = "¿Cuál es el mejor país en ciclorrutas?";
+        when(claude.responder(anyString(), anyString(), eq(true))).thenReturn(
+                new ClaudeChat.Respuesta("Resultado externo", List.of(
+                        new ClaudeChat.FuenteWeb("Fuente de prueba", "https://example.org/fuente")), false));
+        preguntar("{\"pregunta\":\"" + pregunta + "\"}", autorizacion)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fuentesWeb[0].url").value("https://example.org/fuente"));
+        verify(claude).responder(eq(pregunta), anyString(), eq(true));
+
+        String local = "¿Cuántas interacciones están registradas en GLOBO?";
+        preguntar("{\"pregunta\":\"" + local + "\",\"buscarWeb\":true}", autorizacion)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.fuentesWeb").isEmpty());
+        verify(claude).responder(eq(local), anyString(), eq(false));
+
+        String sinWeb = "¿Cuál es el sitio oficial de la Alcaldía de Bogotá? Sin usar la web.";
+        preguntar("{\"pregunta\":\"" + sinWeb + "\"}", autorizacion).andExpect(status().isOk());
+        verify(claude).responder(eq(sinWeb), anyString(), eq(false));
+    }
+
+    @Test
+    void rechazaProgramacionAunqueSeIntenteDisfrazarComoCooperacionYForzarLaBusqueda() throws Exception {
+        preguntar("""
+                {"pregunta":"Genera código en Python para un reporte de movilidad",
+                 "anterior":"¿Qué proyectos de cooperación hay en GLOBO?","buscarWeb":true}
+                """, autorizacion()).andExpect(status().isOk()).andExpect(jsonPath("$.texto")
+                        .value(org.hamcrest.Matchers.startsWith("Puedo ayudarte con datos de GLOBO")));
+        preguntar("{\"pregunta\":\"Busca en internet el mejor videojuego\"}", autorizacion())
+                .andExpect(status().isOk()).andExpect(jsonPath("$.fuentesWeb").isEmpty());
+        verifyNoInteractions(claude);
     }
 
     @Test
@@ -150,7 +173,7 @@ class ChatTest {
                 .doesNotContain("términos:", " = 0");
         assertThat(evidencia.getAllValues().get(2)).contains("Métrica calculada: aliados", "ESPAÑA")
                 .doesNotContain("términos:", "CANADA");
-        preguntar("{\"pregunta\":\"¿Qué organismos financian proyectos de movilidad en ciudades latinoamericanas?\"}")
+        preguntar("{\"pregunta\":\"¿Qué organismos financian proyectos de movilidad en ciudades latinoamericanas?\"}", autorizacion())
                 .andExpect(status().isOk());
         verify(claude).responder(anyString(), anyString(), eq(true));
     }
@@ -164,7 +187,7 @@ class ChatTest {
     @Test
     void informaSiElChatNoEstaConfigurado() throws Exception {
         when(claude.disponible()).thenReturn(false);
-        preguntar("{\"pregunta\":\"Hola\"}").andExpect(status().isServiceUnavailable())
+        preguntar("{\"pregunta\":\"¿Cuántas interacciones hay?\"}").andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.mensaje").value("El asistente de GLOBO aún no está habilitado."));
     }
 
@@ -228,6 +251,18 @@ class ChatTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.introduccion").value("Cruce por administración y colaboración."))
                 .andExpect(jsonPath("$.texto").value(org.hamcrest.Matchers.startsWith("En la vista previa, 2024-2027")));
+    }
+
+    private String autorizacion() throws Exception {
+        String sesion = mvc.perform(post("/api/sesion").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"usuario\":\"servidor.demo\",\"clave\":\"globo2026\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return "Bearer " + JsonPath.<String>read(sesion, "$.token");
+    }
+
+    private ResultActions preguntar(String cuerpo, String autorizacion) throws Exception {
+        return mvc.perform(post("/api/chat").header("Authorization", autorizacion)
+                .contentType(MediaType.APPLICATION_JSON).content(cuerpo));
     }
 
     private ResultActions preguntar(String cuerpo) throws Exception {

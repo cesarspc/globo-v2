@@ -6,6 +6,8 @@ import { App } from './app';
 import { routes } from './app.routes';
 
 describe('App', () => {
+  beforeEach(() => sessionStorage.clear());
+
   it('identifica GLOBO y ofrece el acceso institucional en el portal', async () => {
     await TestBed.configureTestingModule({
       imports: [App],
@@ -15,6 +17,7 @@ describe('App', () => {
     await fixture.whenStable();
 
     const pagina: HTMLElement = fixture.nativeElement;
+    expect(pagina.querySelector('app-chat-globo')).not.toBeNull();
     expect(pagina.querySelector('.marca')?.textContent).toContain('GLOBO');
     const acceso = pagina.querySelector('a[href="/login"]');
     expect(acceso?.textContent).toContain('Acceso servidores públicos');

@@ -6,14 +6,18 @@ import { Sesion } from '../interno/sesion';
 import { ChatGlobo } from './chat-globo';
 
 describe('Pregúntale a GLOBO', () => {
+  let clienteHttp: HttpTestingController;
+
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [ChatGlobo],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
+    clienteHttp = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => clienteHttp.verify());
 
   function abrirChat() {
     const fixture = TestBed.createComponent(ChatGlobo);

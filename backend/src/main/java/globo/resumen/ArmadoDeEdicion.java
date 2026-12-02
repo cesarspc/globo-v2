@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,33 +38,47 @@ public class ArmadoDeEdicion {
         this.prioridades = prioridades.stream().map(String::strip).filter(p -> !p.isEmpty()).toList();
     }
 
+    enum Etapa { FUENTES, SELECCION, REDACCION, PUBLICACION, LISTA, SIN_NOVEDADES, ERROR }
+
     public void armar(LocalDate fecha) {
-        if (existe(fecha)) {
-            return;
-        }
-        List<Novedad> novedades;
+        armar(fecha, false, etapa -> {});
+    }
+
+    void regenerar(LocalDate fecha, Consumer<Etapa> progreso) {
+        armar(fecha, true, progreso);
+    }
+
+    private synchronized void armar(LocalDate fecha, boolean regenerar, Consumer<Etapa> progreso) {
+        if (!regenerar && existe(fecha)) return;
         try {
-            novedades = novedadesDe(fecha);
+            List<Novedad> novedades = novedadesDe(fecha, progreso);
+            if (regenerar && novedades.isEmpty()) {
+                progreso.accept(Etapa.SIN_NOVEDADES);
+                return;
+            }
+            progreso.accept(Etapa.PUBLICACION);
+            transaccion.executeWithoutResult(estado -> {
+                guardar(fecha, novedades);
+                registrarIntento(fecha, true);
+            });
+            LOG.info("resumen_edicion fecha={} novedades={}", fecha, novedades.size());
+            progreso.accept(Etapa.LISTA);
         } catch (RuntimeException fallo) {
             LOG.warn("resumen_fallo fecha={} causa={}", fecha, fallo.getClass().getSimpleName() + ": " + fallo.getMessage());
-            registrarIntento(fecha, false);
-            return;
+            progreso.accept(Etapa.ERROR);
+            if (!regenerar) registrarIntento(fecha, false);
         }
-        List<Novedad> aGuardar = novedades;
-        transaccion.executeWithoutResult(estado -> {
-            guardar(fecha, aGuardar);
-            registrarIntento(fecha, true);
-        });
-        LOG.info("resumen_edicion fecha={} novedades={}", fecha, novedades.size());
     }
 
     private record Novedad(Candidato candidato, Redaccion redaccion, String respondeA) {}
 
-    private List<Novedad> novedadesDe(LocalDate fecha) {
+    private List<Novedad> novedadesDe(LocalDate fecha, Consumer<Etapa> progreso) {
+        progreso.accept(Etapa.FUENTES);
         Lectura lectura = fuentes.leer();
         if (lectura.total() > 0 && lectura.fallidas() >= lectura.total()) {
             throw new IllegalStateException("fallaron todas las fuentes (" + lectura.total() + ")");
         }
+        progreso.accept(Etapa.SELECCION);
         Map<String, Candidato> sinRepetir = new LinkedHashMap<>();
         for (Candidato c : lectura.candidatos()) {
             sinRepetir.putIfAbsent(c.enlace(), c);
@@ -76,6 +91,7 @@ public class ArmadoDeEdicion {
         }
 
         List<Referencia> referencias = referencias();
+        progreso.accept(Etapa.REDACCION);
         Map<Integer, Redaccion> redacciones = new LinkedHashMap<>();
         for (Redaccion r : redactor.redactar(candidatos, referencias)) {
             redacciones.putIfAbsent(r.indice(), r);
@@ -136,11 +152,15 @@ public class ArmadoDeEdicion {
     }
 
     private void guardar(LocalDate fecha, List<Novedad> novedades) {
-        // Una edición real reemplaza a la de ejemplo de la misma fecha.
-        jdbc.sql("DELETE FROM novedad_resumen WHERE edicion_id IN "
-                + "(SELECT id FROM edicion_resumen WHERE fecha = :fecha AND ejemplo = 1)").param("fecha", fecha).update();
-        jdbc.sql("DELETE FROM edicion_resumen WHERE fecha = :fecha AND ejemplo = 1").param("fecha", fecha).update();
-        jdbc.sql("INSERT INTO edicion_resumen (fecha, ejemplo) VALUES (:fecha, 0)").param("fecha", fecha).update();
+        // Mantiene el identificador de la edición al actualizarla en una sola transacción.
+        int actualizadas = jdbc.sql("UPDATE edicion_resumen SET ejemplo = 0 WHERE fecha = :fecha")
+                .param("fecha", fecha).update();
+        if (actualizadas == 0) {
+            jdbc.sql("INSERT INTO edicion_resumen (fecha, ejemplo) VALUES (:fecha, 0)").param("fecha", fecha).update();
+        } else {
+            jdbc.sql("DELETE FROM novedad_resumen WHERE edicion_id IN "
+                    + "(SELECT id FROM edicion_resumen WHERE fecha = :fecha)").param("fecha", fecha).update();
+        }
         int orden = 1;
         for (Novedad n : novedades) {
             Candidato c = n.candidato();

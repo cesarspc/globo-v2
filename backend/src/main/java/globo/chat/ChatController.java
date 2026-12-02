@@ -35,24 +35,6 @@ class ChatController {
 
     private static final Logger LOG = LoggerFactory.getLogger(ChatController.class);
     private static final int MAX_PREGUNTA = 480;
-    private static final Pattern PETICION_WEB = Pattern.compile(
-            "\\b"
-                    + "(?:busca(?:r)?|busques|busqueda|consulta(?:r)?|investiga(?:r)?)\\s+"
-                    + "(?:en\\s+)?(?:la\\s+)?(?:web|internet|en linea)\\b");
-    private static final Pattern SIN_WEB = Pattern.compile(
-            "\\b(?:sin (?:usar |buscar en )?(?:la )?(?:web|internet)|no (?:busques|uses|consultes) (?:en )?(?:la )?(?:web|internet))\\b");
-    private static final Pattern ALCANCE_GLOBO = Pattern.compile(
-            "\\b(?:segun globo|en globo|registrad[oa]s?|reportes? publicad[oa]s?)\\b");
-    private static final Pattern INFORMACION_EXTERNA = Pattern.compile(
-            "\\b(?:noticias?|actualidad|sitio (?:web|oficial)|pagina (?:web|oficial)|enlace oficial|"
-                    + "quien (?:es|dirige|preside)|presidente actual|alcalde actual|direccion actual|"
-                    + "datos de contacto|telefono oficial|correo oficial|anuncios recientes|"
-                    + "novedades recientes|horario actual|resultados de hoy|premios?|gano|"
-                    + "convocatorias? (?:abiertas?|internacionales?|actuales?)|"
-                    + "oportunidades? (?:actuales?|internacionales?|de cooperacion)|"
-                    + "(?:buenas practicas|referentes|ejemplos) .{0,55}(?:otros paises|otras ciudades|del mundo)|"
-                    + "que (?:esta haciendo|hizo|han hecho)\\s+(?!bogota\\b)|"
-                    + "(?:financia|financian|financiacion) .{0,35}(?:proyectos?|cooperacion))\\b");
     private static final Pattern CALCULO_NO_VERIFICADO = Pattern.compile("%|\\b(?:total(?:es)?|suma[ns]?|saldo|por ciento)\\b");
     private static final Pattern SEGUIMIENTO = Pattern.compile(
             "^[¿\\s]*(?:(?:y|tambien|ahora)\\s+(?:en|para|con)\\b|(?:en|para)\\s+20\\d{2}\\b)");
@@ -79,8 +61,8 @@ class ChatController {
     }
 
     @PostMapping("/api/chat")
-    ResponseEntity<?> preguntar(@RequestBody Pregunta solicitud) {
-        return preguntar(solicitud, etapa -> {});
+    ResponseEntity<?> preguntar(@RequestBody Pregunta solicitud, @AuthenticationPrincipal Jwt token) {
+        return preguntar(solicitud, token != null, etapa -> {});
     }
 
     @PostMapping(value = "/api/chat/flujo", produces = "application/x-ndjson")
@@ -90,7 +72,7 @@ class ChatController {
         return ResponseEntity.ok().header("Cache-Control", "no-store").header("X-Accel-Buffering", "no")
                 .body(salida -> {
                     try {
-                        var respuesta = preguntar(solicitud, etapa -> escribir(salida, new Evento(etapa, null, null)));
+                        var respuesta = preguntar(solicitud, usuario != null, etapa -> escribir(salida, new Evento(etapa, null, null)));
                         if (respuesta.getBody() instanceof Respuesta bien) {
                             guardarTurno(usuario, solicitud, bien);
                             escribir(salida, new Evento(null, bien, null));
@@ -127,29 +109,29 @@ class ChatController {
         }
     }
 
-    private ResponseEntity<?> preguntar(Pregunta solicitud, Consumer<String> progreso) {
+    private ResponseEntity<?> preguntar(Pregunta solicitud, boolean accesoInstitucional, Consumer<String> progreso) {
         String pregunta = limpiar(solicitud.pregunta());
         String anterior = limpiar(solicitud.anterior());
         if (pregunta.isEmpty() || pregunta.length() > MAX_PREGUNTA || anterior.length() > MAX_PREGUNTA) {
             return error(HttpStatus.BAD_REQUEST, "Escribe una pregunta de 1 a 480 caracteres.");
-        }
-        if (!claude.disponible()) {
-            return error(HttpStatus.SERVICE_UNAVAILABLE, "El asistente de GLOBO aún no está habilitado.");
         }
         if (!admitirTurno()) {
             return error(HttpStatus.TOO_MANY_REQUESTS, "El asistente está ocupado. Intenta de nuevo en un minuto.");
         }
 
         String normal = EvidenciaInteracciones.normalizar(pregunta);
-        boolean buscarWeb = !SIN_WEB.matcher(normal).find() && (Boolean.TRUE.equals(solicitud.buscarWeb())
-                || PETICION_WEB.matcher(normal).find()
-                || (!ALCANCE_GLOBO.matcher(normal).find() && INFORMACION_EXTERNA.matcher(normal).find()));
         String consulta = pregunta;
         String preguntaClaude = pregunta;
-        if (!anterior.isEmpty() && SEGUIMIENTO.matcher(normal).find()) {
+        if (!anterior.isEmpty() && SEGUIMIENTO.matcher(normal).find()
+                && !AlcanceDelChat.ajena(EvidenciaInteracciones.normalizar(anterior))) {
             String base = ANIO.matcher(pregunta).find() ? ANIO.matcher(anterior).replaceAll("") : anterior;
             consulta = base + " / Seguimiento: " + pregunta;
             preguntaClaude = "Referencia anterior: " + anterior + "\nPregunta actual: " + pregunta;
+        }
+        String alcance = EvidenciaInteracciones.normalizar(consulta);
+        if (AlcanceDelChat.ajena(normal) || !AlcanceDelChat.pertinente(alcance)) {
+            return orientar("Puedo ayudarte con datos de GLOBO, cooperación internacional y temas de interés público. "
+                    + "Por ejemplo, pregúntame con qué países coopera Bogotá.");
         }
         ReportesEnChat.Resultado resultadoReporte = null;
         if (reportes.corresponde(consulta)) {
@@ -157,17 +139,26 @@ class ChatController {
         }
         EvidenciaInteracciones.Evidencia evidencia = resultadoReporte == null
                 ? datos.buscar(consulta) : null;
+        boolean necesitaWeb = evidencia != null && AlcanceDelChat.buscarFuera(alcance, evidencia.suficiente());
+        if (necesitaWeb && !accesoInstitucional) {
+            return orientar("El chat ciudadano no realiza búsquedas web. Puedo ayudarte a explorar los datos y "
+                    + "reportes de GLOBO sobre este tema.");
+        }
+        if (!claude.disponible()) {
+            return error(HttpStatus.SERVICE_UNAVAILABLE, "El asistente de GLOBO aún no está habilitado.");
+        }
+        boolean buscarWeb = necesitaWeb && accesoInstitucional;
         progreso.accept(buscarWeb ? "Buscando fuentes en la web…" : "Preparando la respuesta…");
         try {
             ClaudeChat.Respuesta respuesta = resultadoReporte == null
                     ? claude.responder(preguntaClaude, evidencia.contexto(), buscarWeb)
-                    : claude.responderReporte(preguntaClaude, resultadoReporte.evidencia(), buscarWeb);
+                    : claude.responderReporte(preguntaClaude, resultadoReporte.evidencia(), false);
             if (respuesta.texto().isBlank()) {
                 return error(HttpStatus.BAD_GATEWAY, "No se completó la respuesta. Puedes volver a intentarlo.");
             }
             if (resultadoReporte == null) {
-                return ResponseEntity.ok(new Respuesta(respuesta.texto(), evidencia.fuentes(), respuesta.fuentesWeb(),
-                        !buscarWeb && !evidencia.suficiente(), respuesta.incompleta(), null, null, List.of()));
+                return ResponseEntity.ok(new Respuesta(respuesta.texto(), evidencia.fuentes(), buscarWeb ? respuesta.fuentesWeb() : List.of(),
+                        false, respuesta.incompleta(), null, null, List.of()));
             }
             var vista = resultadoReporte.reporte();
             String[] secciones = respuesta.texto().split("(?m)^\\s*===REPORTE===\\s*$", 2);
@@ -192,12 +183,16 @@ class ChatController {
                     }
                 }
             }
-            return ResponseEntity.ok(new Respuesta(despues, List.of(), respuesta.fuentesWeb(), false,
+            return ResponseEntity.ok(new Respuesta(despues, List.of(), List.of(), false,
                     respuesta.incompleta(), antes, vista, resultadoReporte.referencias()));
         } catch (AnthropicException fallo) {
             LOG.warn("chat_claude fallo={}", fallo.getClass().getSimpleName());
             return error(HttpStatus.BAD_GATEWAY, "El asistente no pudo responder. Intenta de nuevo.");
         }
+    }
+
+    private static ResponseEntity<Respuesta> orientar(String texto) {
+        return ResponseEntity.ok(new Respuesta(texto, List.of(), List.of(), false, false, null, null, List.of()));
     }
 
     private synchronized boolean admitirTurno() {

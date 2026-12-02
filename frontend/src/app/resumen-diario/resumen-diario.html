@@ -10,6 +10,17 @@
     <img src="bogota-guadalupe.webp" width="1440" height="765" alt="" />
   </header>
 
+  @if (puedeRegenerar()) {
+    <details class="opciones-boletin">
+      <summary>Opciones de la edición</summary>
+      <p>Consulta las fuentes de nuevo y reemplaza la edición de hoy si hay novedades para publicar.</p>
+      <button type="button" class="boton-portal" [disabled]="actualizando()" (click)="regenerar()">
+        Volver a investigar hoy
+      </button>
+    </details>
+    <p class="progreso-boletin" role="status">{{ progreso() }}</p>
+  }
+
   @if (error()) {
     <p class="error" role="alert">No se pudo cargar el resumen. Intenta recargar la página.</p>
   } @else if (edicion() === null) {
@@ -18,7 +29,7 @@
     <p class="edicion-fecha">
       Edición del <time [attr.datetime]="edicion.fecha">{{ edicion.fecha | date: 'dd/MM/yyyy' }}</time>
       @if (edicion.ejemplo) {
-        <span class="rotulo-ejemplo">Ejemplo: datos ficticios, no son noticias reales</span>
+        <span class="rotulo-ejemplo">Edición de demostración</span>
       }
     </p>
 

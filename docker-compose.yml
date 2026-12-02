@@ -26,6 +26,7 @@ services:
       CLAUDE_CHAT_MODEL: ${CLAUDE_CHAT_MODEL:-claude-haiku-4-5-20251001}
       CHAT_TURNOS_POR_MINUTO: ${CHAT_TURNOS_POR_MINUTO:-20}
       RESUMEN_CRON: ${RESUMEN_CRON:-0 0 6 * * *}
+      RESUMEN_REGENERAR_DEMO: ${RESUMEN_REGENERAR_DEMO:-false}
       GLOBO_URL_PORTAL: ${GLOBO_URL_PORTAL:-http://localhost:4200}
       GLOBO_MCP_TOKEN: ${GLOBO_MCP_TOKEN:-}
       GLOBO_ACCESO_DEMO: ${GLOBO_ACCESO_DEMO:-false}
@@ -66,6 +67,7 @@ services:
     environment:
       <<: *env-backend
       GLOBO_ACCESO_DEMO: "true"
+      RESUMEN_REGENERAR_DEMO: "false"
     volumes:
       - ./backend:/app
       - maven-repo:/root/.m2
