@@ -1,0 +1,3 @@
+[mcp_servers.globo]
+url = "http://localhost:8081/mcp"
+bearer_token_env_var = "GLOBO_MCP_TOKEN"

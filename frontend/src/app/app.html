@@ -67,10 +67,10 @@
     <footer class="pie pie-portal marco">
       <strong>GLOBO · Bogotá Global</strong>
       <span>Sistema de Información Bogotá Global</span>
-      <span>Prototipo · Hackathon Bogotá 2026</span>
+      <span>Datos de demostración · Hackathon Bogotá 2026</span>
     </footer>
   }
 </div>
-@if (!esLogin()) {
+@if (mostrarChat()) {
   <app-chat-globo />
 }

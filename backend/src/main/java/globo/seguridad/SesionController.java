@@ -32,13 +32,15 @@ public class SesionController {
     private final PasswordEncoder codificador;
     private final JwtEncoder codificadorJwt;
     private final Duration duracion;
+    private final boolean accesoDemo;
 
     SesionController(JdbcClient jdbc, PasswordEncoder codificador, JwtEncoder codificadorJwt,
-                     @Value("${jwt.duracion}") Duration duracion) {
+                     @Value("${jwt.duracion}") Duration duracion, @Value("${globo.acceso-demo}") boolean accesoDemo) {
         this.jdbc = jdbc;
         this.codificador = codificador;
         this.codificadorJwt = codificadorJwt;
         this.duracion = duracion;
+        this.accesoDemo = accesoDemo;
     }
 
     record Registro(String claveHash, String nombre) {}
@@ -59,7 +61,8 @@ public class SesionController {
                 .param("usuario", credenciales.usuario())
                 .query((rs, fila) -> new Registro(rs.getString("clave_hash"), rs.getString("nombre")))
                 .optional();
-        if (registro.isEmpty() || !codificador.matches(credenciales.clave(), registro.get().claveHash())) {
+        if ((!accesoDemo && "servidor.demo".equals(credenciales.usuario())) || registro.isEmpty()
+                || !codificador.matches(credenciales.clave(), registro.get().claveHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("mensaje", "Usuario o contraseña incorrectos"));
         }

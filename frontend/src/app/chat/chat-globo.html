@@ -128,7 +128,7 @@
             <button type="button" class="reiniciar-chat" [disabled]="ocupado()" (click)="reiniciar()">Nueva conversación</button>
             @if (sesion.nombre()) {
               <button type="button" class="reiniciar-chat borrar-historial" [disabled]="ocupado()" (click)="borrarHistorial()">Borrar historial</button>
-              <span class="nota-historial">Se archiva por trazabilidad y ya no lo verás.</span>
+              <p class="nota-historial">Al borrar el historial, se archiva y deja de aparecer aquí.</p>
             }
           }
         </div>

@@ -1,0 +1,75 @@
+<main class="marco ruta-cooperacion">
+  <header>
+    <a class="volver-ruta" routerLink="/interno">← Volver al resumen diario</a>
+    <h1 #titulo tabindex="-1">Ruta de cooperación</h1>
+    <p>Elige una prioridad de Bogotá para encontrar aliados con experiencia y saber a qué entidad distrital pedirle una presentación.</p>
+  </header>
+  @if (resultado(); as vista) {
+    @if (objetivos().length) {
+      <label for="prioridad">Objetivo de Desarrollo Sostenible</label>
+      <select id="prioridad" #prioridad (change)="seleccionar(prioridad.value)">
+        @for (objetivo of objetivos(); track objetivo; let i = $index) {
+          <option [value]="i + 1" [selected]="vista.ods === (i + 1).toString()">{{ objetivo }}</option>
+        }
+      </select>
+    }
+    <div aria-live="polite" aria-atomic="true" class="estado-ruta">
+      @if (vista.datos; as datos) {
+        <p>{{ datos.aliados.length }} {{ datos.aliados.length === 1 ? 'aliado sugerido' : 'aliados sugeridos' }} para {{ datos.objetivo }}</p>
+      } @else if (vista.error) {
+        <p>No pudimos consultar esta prioridad. <button type="button" (click)="titulo.focus(); recargar.next()">Reintentar</button> · <a routerLink="/interno/ruta-cooperacion">Volver al objetivo inicial</a></p>
+      } @else { <p>Consultando antecedentes…</p> }
+    </div>
+    @if (vista.datos; as datos) {
+      @if (datos.aliados.length) {
+        <div class="encabezado-resultados">
+          <h2>Por dónde empezar</h2>
+          <button class="boton-portal" type="button" (click)="imprimir()">Imprimir ficha</button>
+        </div>
+        <ol class="puertas">
+          @for (aliado of datos.aliados; track aliado.nombre; let i = $index) {
+            <li>
+              <div class="identidad">
+                <h3>{{ aliado.nombre }}</h3>
+                <p>{{ aliado.pais }} · {{ aliado.antecedentes }} {{ aliado.antecedentes === 1 ? 'antecedente' : 'antecedentes' }}</p>
+              </div>
+              <div class="evidencia">
+                <p><strong>Primer contacto en Bogotá</strong><br>{{ aliado.evidencias[0].entidad }}</p>
+                <p>Pide a esta entidad una presentación con el aliado, citando su colaboración más reciente.</p>
+                <ul aria-label="Registros de respaldo">
+                  @for (registro of aliado.evidencias; track registro.codigo) {
+                    <li><a routerLink="/interacciones" [queryParams]="{texto: registro.codigo}">{{ registro.nombre }}</a>
+                      <small>{{ registro.codigo }} · Inicio {{ registro.inicio }} · {{ registro.estado }}</small></li>
+                  }
+                </ul>
+                <button type="button" class="boton-portal" [attr.aria-expanded]="aliadoElegido() === aliado.nombre"
+                  [attr.aria-controls]="aliadoElegido() === aliado.nombre ? 'borrador-' + i : null"
+                  (click)="aliadoElegido() === aliado.nombre ? aliadoElegido.set('') : preparar(datos.objetivo, aliado)">
+                  {{ aliadoElegido() === aliado.nombre ? 'Cerrar borrador' : 'Preparar acercamiento' }}
+                </button>
+                @if (aliadoElegido() === aliado.nombre) {
+                  <div class="borrador" [id]="'borrador-' + i">
+                    <label for="mensaje-aliado">Borrador de acercamiento</label>
+                    <textarea id="mensaje-aliado" #campo rows="9" [value]="borrador()"
+                      (input)="borrador.set(campo.value)"></textarea>
+                    <button type="button" class="boton-portal" (click)="copiar(campo)">Copiar borrador</button>
+                    <p role="status">{{ avisoCopia() }}</p>
+                    <div class="borrador-impreso"><h4>Borrador de acercamiento</h4>{{ borrador() }}</div>
+                  </div>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      } @else {
+        <h2>Faltan antecedentes para sugerir un aliado</h2>
+        <p>Prueba otro objetivo. Una propuesta pendiente o rechazada no acredita una colaboración.</p>
+      }
+      <aside aria-label="Método y procedencia">
+        <strong>Cómo se eligen los aliados</strong>
+        <p>GLOBO cuenta las interacciones vigentes o terminadas del objetivo. Ordena por cantidad y, en caso de empate, por inicio más reciente y nombre. Muestra hasta tres aliados y dos antecedentes por aliado.</p>
+        <p>Datos de demostración. La disponibilidad del aliado para una nueva cooperación requiere confirmación.</p>
+      </aside>
+    }
+  }
+</main>

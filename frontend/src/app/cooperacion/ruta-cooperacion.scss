@@ -1,0 +1,36 @@
+.ruta-cooperacion {
+  max-width: 980px;
+  padding-block: clamp(28px, 5vw, 72px);
+  color: var(--tinta);
+  font-family: var(--fuente-interfaz);
+  overflow-wrap: anywhere;
+}
+header { max-width: 46rem; margin-bottom: 2rem; }
+h1 { margin: 0; font-size: clamp(2.25rem, 5vw, 4rem); line-height: 1.08; letter-spacing: -.035em; }
+header p { font-size: 1.1rem; line-height: 1.6; }
+label, small { display: block; }
+label { margin-bottom: .4rem; font-weight: 700; }
+select { width: min(100%, 32rem); min-height: 48px; padding: .55rem; font: inherit; color: inherit; background: white; border: 1px solid #72665f; border-radius: 6px; }
+.estado-ruta, small, aside { color: #544c45; }
+.encabezado-resultados { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.puertas { padding: 0; list-style: none; border-top: 2px solid var(--accion); }
+.puertas > li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(1rem, 5vw, 4rem); padding-block: 1.5rem; border-bottom: 1px solid var(--linea-calida); }
+h3, .evidencia p:first-child { margin-top: 0; }
+h3 { font-size: 1.45rem; line-height: 1.2; margin-bottom: .4rem; }
+.identidad p, aside p { margin: .45rem 0; }
+.evidencia ul { padding-left: 1.2rem; }
+.evidencia li + li { margin-top: .8rem; }
+a, .estado-ruta button { color: var(--accion); text-underline-offset: .18em; }
+small { margin-top: .25rem; }
+aside { max-width: 75ch; line-height: 1.6; margin-top: 2rem; }
+.borrador textarea { box-sizing: border-box; display: block; width: 100%; padding: .7rem; margin: .5rem 0; font: inherit; line-height: 1.45; resize: vertical; }
+.borrador { margin-top: 1rem; }
+.borrador-impreso { display: none; }
+@media (max-width: 640px) { .puertas > li { grid-template-columns: 1fr; } }
+@media print {
+  .ruta-cooperacion { width: 100%; padding: 0; }
+  button, label, select { display: none; }
+  .puertas > li { break-inside: avoid; }
+  .borrador :is(textarea, [role=status]) { display: none; }
+  .borrador-impreso { display: block; white-space: pre-wrap; }
+}

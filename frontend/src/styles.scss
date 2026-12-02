@@ -381,6 +381,10 @@ body {
 }
 .salto-contenido:focus { transform: none; }
 #contenido-principal:focus { outline: none; }
+@media print {
+  body:has(app-ruta-cooperacion) :is(.cabecera-portal, .pie-portal, .barra-interna, app-chat-globo, .salto-contenido) { display: none; }
+  body:has(app-ruta-cooperacion) .entorno-interno { display: block; }
+}
 .marco { width: min(calc(100% - 2 * var(--margen)), var(--marco)); margin-inline: auto; }
 
 .cabecera-portal { background: #fff; border-bottom: 1px solid var(--linea-calida); }

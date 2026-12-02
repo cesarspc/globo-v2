@@ -13,7 +13,7 @@ GLOBO 2.0 abre esa información a la ciudadanía, empresas, instituciones y soci
 ## Decisiones tomadas
 - **Idioma:** todo el prototipo en español.
 - **Misma información para todos:** ciudadano y usuario interno ven exactamente los mismos datos, confirmado por los mentores. Se muestran interacciones de todos los estados y años, no solo las vigentes.
-- **Qué es público:** todo, incluidos los aportes de los aliados y el responsable que registró la interacción. No hay campos reservados.
+- **Qué es público:** datos de cooperación y aportes. El responsable aparece como «Enlace distrital» en los canales de consulta. La identidad de la cuenta queda en la auditoría operativa.
   - Los datos mock usan responsables ficticios ("Usuario enlace NN").
 - **Acceso:**
   - Las funciones para públicos externos (ciudadanía, empresas, instituciones, países) son públicas y no piden registro.

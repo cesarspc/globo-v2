@@ -1,5 +1,10 @@
 package globo.necesidades;
 
+import globo.seguridad.Auditoria;
+import globo.seguridad.TextoPublicable;
+import java.security.Principal;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.transaction.annotation.Transactional;
 import java.sql.Types;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -19,8 +24,11 @@ public class NecesidadesController {
 
     private final JdbcClient jdbc;
 
-    NecesidadesController(JdbcClient jdbc) {
+    private final Auditoria auditoria;
+
+    NecesidadesController(JdbcClient jdbc, Auditoria auditoria) {
         this.jdbc = jdbc;
+        this.auditoria = auditoria;
     }
 
     @GetMapping("/api/necesidades")
@@ -30,10 +38,14 @@ public class NecesidadesController {
     }
 
     @PostMapping("/api/interno/necesidades")
-    ResponseEntity<ErrorPublicacion> publicar(@RequestBody Publicacion publicacion) {
+    @Transactional
+    ResponseEntity<ErrorPublicacion> publicar(@RequestBody Publicacion publicacion, Principal usuario) {
         String titulo = limpiar(publicacion.titulo());
         String descripcion = limpiar(publicacion.descripcion());
         String contacto = limpiar(publicacion.contacto());
+        if (TextoPublicable.incluyeIdentificadores(titulo, descripcion)) {
+            return error(TextoPublicable.MENSAJE);
+        }
         if (titulo.isEmpty()) {
             return error("El título es obligatorio.");
         }
@@ -43,11 +55,13 @@ public class NecesidadesController {
         if (titulo.length() > 250 || descripcion.length() > 2000 || contacto.length() > 250) {
             return error("El título y el contacto admiten hasta 250 caracteres y la descripción hasta 2000.");
         }
+        var llave = new GeneratedKeyHolder();
         jdbc.sql("INSERT INTO necesidad_distrital (titulo, descripcion, contacto) VALUES (:titulo, :descripcion, :contacto)")
                 .param("titulo", titulo)
                 .param("descripcion", descripcion)
                 .param("contacto", contacto.isEmpty() ? null : contacto, Types.VARCHAR)
-                .update();
+                .update(llave, new String[] {"id"});
+        auditoria.registrar(usuario.getName(), "NECESIDAD", llave.getKey().toString());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 

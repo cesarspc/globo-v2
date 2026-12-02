@@ -4,6 +4,7 @@ import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
+import { ResumenDiario } from '../resumen-diario/resumen-diario';
 import { Sesion } from './sesion';
 
 interface Indicadores {
@@ -30,7 +31,7 @@ const ESTADOS_VISIBLES: Record<string, string> = {
 
 @Component({
   selector: 'app-area-interna',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, ResumenDiario],
   templateUrl: './area-interna.html',
 })
 export class AreaInterna {

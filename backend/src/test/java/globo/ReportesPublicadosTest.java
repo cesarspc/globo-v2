@@ -74,6 +74,10 @@ class ReportesPublicadosTest {
                 .andExpect(status().isCreated());
 
         // Sin token: la lista es pública.
+        assertThat(jdbc.sql("""
+                SELECT c.actor FROM auditoria_cambio c JOIN reporte_publicado r
+                ON c.referencia=CAST(r.id AS VARCHAR(100)) WHERE c.recurso='REPORTE'
+                """).query(String.class).single()).isEqualTo("servidor.demo");
         mvc.perform(get("/api/reportes-publicados").param("categoria", "Educación"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))

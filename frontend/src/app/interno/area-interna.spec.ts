@@ -39,6 +39,7 @@ describe('Área interna', () => {
     await harness.fixture.whenStable();
 
     expect(router.url).toBe('/interno');
+    http.expectOne('/api/interno/resumen-diario').flush({ edicion: null });
     http.expectOne('/api/indicadores').flush({
       totalInteracciones: 50, interaccionesVigentes: 12, aliados: 32, entidades: 20,
     });
@@ -51,7 +52,7 @@ describe('Área interna', () => {
     const tablero = harness.routeNativeElement!;
     expect(tablero.textContent).toContain('Servidor Demo');
     expect([...tablero.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
-      'Acciones de trabajo', 'Cooperación en cifras', 'Últimas interacciones registradas',
+      'Cooperación internacional hoy', 'Acciones de trabajo', 'Cooperación en cifras', 'Últimas interacciones registradas',
     ]);
     expect(tablero.querySelector('.cifras-tablero dd')?.textContent).toBe('50');
     expect(tablero.querySelector('.actividad-tablero strong')?.textContent).toBe('Convenio reciente');
@@ -174,19 +175,20 @@ describe('Área interna', () => {
     expect(router.parseUrl(router.url).queryParams['destino']).toBe('/interno/resumen-diario');
   });
 
-  it('el panel de trabajo ofrece "Resumen diario", que lleva a la pantalla', async () => {
+  it('muestra automáticamente el resumen y permite abrir la ruta institucional', async () => {
     const harness = await RouterTestingHarness.create('/login');
     enviarFormulario(harness, 'servidor.demo', 'globo2026');
     http.expectOne({ method: 'POST', url: '/api/sesion' }).flush({ token: 'token-de-prueba', nombre: 'Servidor Demo' });
     await harness.fixture.whenStable();
 
     const enlaces = Array.from(harness.routeNativeElement!.querySelectorAll('a'));
-    enlaces.find((a) => a.textContent!.includes('Resumen diario'))!.click();
+    http.expectOne('/api/interno/resumen-diario').flush({ edicion: null });
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.textContent).toContain('Todavía no hay una edición del resumen');
+    enlaces.find((a) => a.textContent!.includes('Encontrar aliados por objetivo'))!.click();
     await harness.fixture.whenStable();
 
-    expect(router.url).toBe('/interno/resumen-diario');
-    http.expectOne('/api/interno/resumen-diario').flush({ edicion: null });
-    await harness.fixture.whenStable();
-    expect(harness.routeNativeElement!.textContent).toContain('Todavía no hay una edición del resumen');
+    expect(router.url).toBe('/interno/ruta-cooperacion');
+    http.expectOne('/api/interno/ruta-cooperacion?ods=3').flush({ objetivos: [], aliados: [], objetivo: 'Salud' });
   });
 });

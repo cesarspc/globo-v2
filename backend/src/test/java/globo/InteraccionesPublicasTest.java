@@ -66,7 +66,7 @@ class InteraccionesPublicasTest {
                 "comentarios", "aliados", "entidades");
         assertThat(conTresAliados)
                 .containsEntry("fechaRegistro", "2025-07-16")
-                .containsEntry("responsable", "Usuario enlace 21")
+                .containsEntry("responsable", "Enlace distrital")
                 .containsEntry("acompanamientoCdri", true)
                 .containsEntry("tipoColaboracion", "EVENTO/CAMPAÑA")
                 .containsEntry("esAplicacion", true)

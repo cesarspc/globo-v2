@@ -104,6 +104,8 @@ class RegistroDeInteraccionesTest {
 
         String codigo = JsonPath.read(contenido(resultado), "$.codigo");
         assertThat(codigo).matches("^" + ANIO + "-\\d{4}$");
+        assertThat(jdbc.sql("SELECT actor FROM auditoria_cambio WHERE recurso='INTERACCION' AND referencia=:codigo")
+                .param("codigo", codigo).query(String.class).single()).isEqualTo("servidor.demo");
     }
 
     @Test
@@ -139,7 +141,7 @@ class RegistroDeInteraccionesTest {
                 .containsEntry("fechaInicio", "2026-12-01")
                 .containsEntry("fechaFinalizacion", "2026-12-15")
                 .containsEntry("fechaRegistro", LocalDate.now().toString())
-                .containsEntry("responsable", "Servidor Demo")
+                .containsEntry("responsable", "Enlace distrital")
                 .containsEntry("acompanamientoCdri", false);
         List<Map<String, Object>> aliados = JsonPath.read(lista, "$[?(@.codigo == '" + codigo + "')].aliados[*]");
         List<Map<String, Object>> entidades = JsonPath.read(lista, "$[?(@.codigo == '" + codigo + "')].entidades[*]");

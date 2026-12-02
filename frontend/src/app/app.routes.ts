@@ -9,6 +9,12 @@ const exigirSesion: CanActivateFn = (_ruta, estado) =>
   });
 
 export const routes: Routes = [
+  {
+    path: 'interno/ruta-cooperacion',
+    canActivate: [exigirSesion],
+    loadComponent: () => import('./cooperacion/ruta-cooperacion').then(m => m.RutaCooperacion),
+    title: 'Ruta de cooperación · GLOBO',
+  },
   { path: '', component: PortalPublico, title: 'Bogotá en el mundo · GLOBO' },
   {
     path: 'interacciones',

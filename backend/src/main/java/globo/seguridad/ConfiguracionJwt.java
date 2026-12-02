@@ -17,7 +17,11 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 public class ConfiguracionJwt {
 
     @Bean
-    SecretKey claveJwt(@Value("${jwt.secret}") String secreto) {
+    SecretKey claveJwt(@Value("${jwt.secret}") String secreto, @Value("${globo.acceso-demo}") boolean accesoDemo) {
+        if (secreto.getBytes(UTF_8).length < 32 || (!accesoDemo
+                && secreto.equals("globo-prototipo-clave-jwt-de-desarrollo-0123456789"))) {
+            throw new IllegalStateException("Configura JWT_SECRET con una clave aleatoria de al menos 32 bytes.");
+        }
         return new SecretKeySpec(secreto.getBytes(UTF_8), "HmacSHA256");
     }
 

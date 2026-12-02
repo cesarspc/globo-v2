@@ -1,5 +1,8 @@
 package globo.reportes;
 
+import globo.seguridad.Auditoria;
+import globo.seguridad.TextoPublicable;
+import java.security.Principal;
 import globo.reportes.ConsultaDeReportesPublicados.Foto;
 import globo.reportes.ConsultaDeReportesPublicados.Publicado;
 import globo.reportes.ServicioDeReportes.Peticion;
@@ -53,16 +56,23 @@ public class ReportesPublicadosController {
     private final ServicioDeReportes servicio;
     private final ConsultaDeReportesPublicados consulta;
 
-    ReportesPublicadosController(JdbcClient jdbc, ServicioDeReportes servicio, ConsultaDeReportesPublicados consulta) {
+    private final Auditoria auditoria;
+
+    ReportesPublicadosController(JdbcClient jdbc, ServicioDeReportes servicio, ConsultaDeReportesPublicados consulta,
+                                 Auditoria auditoria) {
         this.jdbc = jdbc;
         this.servicio = servicio;
         this.consulta = consulta;
+        this.auditoria = auditoria;
     }
 
     @PostMapping("/api/interno/reportes-publicados")
     @Transactional
-    ResponseEntity<Errores> publicar(@RequestBody Publicacion publicacion) {
+    ResponseEntity<Errores> publicar(@RequestBody Publicacion publicacion, Principal usuario) {
         List<String> errores = new ArrayList<>();
+        if (TextoPublicable.incluyeIdentificadores(publicacion.titulo(), publicacion.descripcion())) {
+            errores.add(TextoPublicable.MENSAJE);
+        }
         if (enBlanco(publicacion.titulo())) errores.add("El título es obligatorio.");
         if (enBlanco(publicacion.categoria())) {
             errores.add("La categoría es obligatoria.");
@@ -107,6 +117,7 @@ public class ReportesPublicadosController {
                 .param("grafica", enBlanco(r.grafica()) ? null : foto.grafica())
                 .update(llave, new String[] {"id"});
         guardarFoto(llave.getKey().intValue(), foto);
+        auditoria.registrar(usuario.getName(), "REPORTE", llave.getKey().toString());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 

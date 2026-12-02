@@ -37,8 +37,9 @@ interface TurnoGuardado {
   respuesta: Respuesta;
 }
 
-/** "¿Y en 2025?", "También…", "Ahora…": una pregunta que sigue a la anterior y no abre un tema nuevo. */
-const esSeguimiento = (pregunta: string) => /^[¿\s]*(?:y\b|tambi[eé]n\b|ahora\b)/i.test(pregunta);
+/** Conserva el tema para un seguimiento acotado, como «¿Y en 2025?». */
+const esSeguimiento = (pregunta: string) =>
+  /^[¿\s]*(?:(?:y|tambi[eé]n|ahora)\s+(?:en|para|con)\b|(?:en|para)\s+20\d{2}\b)/i.test(pregunta);
 
 interface EventoChat {
   etapa?: string;

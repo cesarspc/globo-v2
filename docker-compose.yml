@@ -1,12 +1,14 @@
 services:
   db:
     image: postgres:18
+    restart: on-failure
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GLOBO_BASE_ACTIVA: ${GLOBO_BASE_ACTIVA:-${POSTGRES_DB}}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -14,8 +16,9 @@ services:
 
   backend:
     build: ./backend
+    restart: on-failure
     environment: &env-backend
-      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_URL: jdbc:postgresql://db:5432/${GLOBO_BASE_ACTIVA:-${POSTGRES_DB}}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
@@ -25,6 +28,7 @@ services:
       RESUMEN_CRON: ${RESUMEN_CRON:-0 0 6 * * *}
       GLOBO_URL_PORTAL: ${GLOBO_URL_PORTAL:-http://localhost:4200}
       GLOBO_MCP_TOKEN: ${GLOBO_MCP_TOKEN:-}
+      GLOBO_ACCESO_DEMO: ${GLOBO_ACCESO_DEMO:-false}
     ports:
       - "${GLOBO_BACKEND_PORT:-8080}:8080"
     depends_on:
@@ -58,8 +62,10 @@ services:
     image: eclipse-temurin:25-jdk
     profiles: ["pruebas"]
     working_dir: /app
-    command: ["./mvnw", "-q", "test"]
-    environment: *env-backend
+    command: ["./mvnw", "-q", "-Dspring.datasource.hikari.maximum-pool-size=3", "test"]
+    environment:
+      <<: *env-backend
+      GLOBO_ACCESO_DEMO: "true"
     volumes:
       - ./backend:/app
       - maven-repo:/root/.m2

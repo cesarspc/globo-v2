@@ -1,6 +1,14 @@
-<main class="contenido">
-  <a routerLink="/interno">← Volver al panel de trabajo</a>
-  <h1 class="titulo-seccion">Resumen diario de cooperación internacional</h1>
+<section class="boletin" [class.boletin-independiente]="!enPanel()" aria-labelledby="titulo-boletin">
+  <header class="portada-boletin">
+    <div>
+      @if (!enPanel()) { <a routerLink="/interno">← Volver al panel de trabajo</a> }
+      @if (enPanel()) { <h2 id="titulo-boletin">Cooperación internacional hoy</h2> }
+      @else { <h1 id="titulo-boletin">Resumen diario de cooperación internacional</h1> }
+      <p>Oportunidades y noticias internacionales con una pista de por dónde empezar en Bogotá.</p>
+      <a class="boton-portal" routerLink="/interno/ruta-cooperacion">Encontrar aliados por objetivo <span class="flecha" aria-hidden="true"></span></a>
+    </div>
+    <img src="bogota-guadalupe.webp" width="1440" height="765" alt="" />
+  </header>
 
   @if (error()) {
     <p class="error" role="alert">No se pudo cargar el resumen. Intenta recargar la página.</p>
@@ -24,10 +32,12 @@
       <p class="aviso-resumen" role="status">La edición de hoy no tiene novedades.</p>
     }
 
-    @for (novedad of edicion.novedades; track novedad.titulo) {
+    <div class="mesa-boletin">
+    @for (novedad of edicion.novedades; track novedad.fuenteUrl + novedad.titulo) {
       <article class="novedad">
         <p class="novedad-tipo">{{ tipo(novedad) }}</p>
-        <h2 class="novedad-titulo">{{ novedad.titulo }}</h2>
+        @if (enPanel()) { <h3 class="novedad-titulo">{{ novedad.titulo }}</h3> }
+        @else { <h2 class="novedad-titulo">{{ novedad.titulo }}</h2> }
         <p class="novedad-datos">
           <time [attr.datetime]="novedad.fecha">{{ novedad.fecha | date: 'dd/MM/yyyy' }}</time>
           ·
@@ -41,7 +51,13 @@
           <p class="novedad-contacto">Contacto: {{ novedad.contacto ?? 'pendiente' }}</p>
           <p class="novedad-plazo">Plazo: {{ novedad.plazo ? (novedad.plazo | date: 'dd/MM/yyyy') : 'pendiente' }}</p>
         }
+        @if (ods(novedad); as objetivo) {
+          <a class="enlace-ruta" routerLink="/interno/ruta-cooperacion" [queryParams]="{ ods: objetivo }">Ver antecedentes y aliados <span class="flecha" aria-hidden="true"></span></a>
+        }
       </article>
     }
+    </div>
+  } @else {
+    <p class="aviso-resumen" role="status">Cargando la edición…</p>
   }
-</main>
+</section>

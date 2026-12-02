@@ -21,6 +21,7 @@ describe('Reportes', () => {
   let dibujante: DibujanteFalso;
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'reportes', component: Reportes }]),

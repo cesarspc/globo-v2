@@ -139,6 +139,23 @@ class ChatTest {
     }
 
     @Test
+    void resuelvePreguntasInformalesConCifrasGeograficasYBuscaOportunidadesRecientes() throws Exception {
+        preguntar("{\"pregunta\":\"con que paises\"}").andExpect(status().isOk());
+        preguntar("{\"pregunta\":\"con cuantos paises trabaja Bogota\"}").andExpect(status().isOk());
+        preguntar("{\"pregunta\":\"cuantos aliados europeos tenemos\"}").andExpect(status().isOk());
+        var evidencia = ArgumentCaptor.forClass(String.class);
+        verify(claude, times(3)).responder(anyString(), evidencia.capture(), eq(false));
+        assertThat(evidencia.getAllValues().get(0)).contains("Países de aliados con interacciones:", "CANADA");
+        assertThat(evidencia.getAllValues().get(1)).contains("Métrica calculada: países")
+                .doesNotContain("términos:", " = 0");
+        assertThat(evidencia.getAllValues().get(2)).contains("Métrica calculada: aliados", "ESPAÑA")
+                .doesNotContain("términos:", "CANADA");
+        preguntar("{\"pregunta\":\"¿Qué organismos financian proyectos de movilidad en ciudades latinoamericanas?\"}")
+                .andExpect(status().isOk());
+        verify(claude).responder(anyString(), anyString(), eq(true));
+    }
+
+    @Test
     void rechazaUnaPreguntaVaciaSinInvocarAlProveedor() throws Exception {
         preguntar("{\"pregunta\":\"  \"}").andExpect(status().isBadRequest());
         verifyNoInteractions(claude);

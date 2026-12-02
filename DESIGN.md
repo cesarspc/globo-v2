@@ -4,7 +4,7 @@
 
 - El inicio ciudadano combina una portada editorial con una búsqueda directa y accesos a oportunidades. El menú «Explorar» agrupa los módulos de datos y cooperación y los de oportunidades. La jerarquía editorial toma como referencia la ficha local de Airbnb.org en Refero.
 - El inicio de sesión institucional dispone la fotografía de Bogotá al lado del formulario en pantallas amplias. En pantallas estrechas, el formulario ocupa una sola columna y conserva el enlace al portal ciudadano.
-- El área interna tiene navegación propia, dos acciones prioritarias, indicadores y una lista de actividad reciente. La densidad y el uso de separadores toman como referencia la ficha local de Linear en Refero.
+- El panel abre con una portada editorial para la edición diaria. Usa la fotografía y la composición dividida del inicio ciudadano, con jerarquía de titulares y separadores inspirados en Linear y el marco fotográfico de Airbnb en Refero. La Ruta de cooperación es institucional y se abre desde la edición.
 - El naranja `#F05A28` y el rojo `#E30613` conservan la identidad. Las acciones principales usan `#A83519` con texto blanco. Manrope se sirve localmente como fuente de la interfaz, incluidos los componentes de Angular Material.
 - La fotografía del centro de Bogotá es de Maxweytv y se sirve en WebP. [Fuente y licencia CC0](https://commons.wikimedia.org/wiki/File:Centro_de_Bogot%C3%A1_desde_el_cerro_de_Guadalupe.jpg).
 
@@ -193,5 +193,5 @@ Se omiten los valores mal digitados. Por ejemplo, "IDT" aparece como sector y el
 - **ods:** los 17 ODS. Los más usados son 17 Alianzas, 9 Industria e innovación, 8 Trabajo decente, 11 Ciudades sostenibles, 3 Salud, 16 Paz y justicia, 5 Equidad de género, 4 Educación y 13 Acción por el clima.
 
 ## Reglas de publicación (GLOBO 2.0)
-- Ciudadano y usuario interno ven la misma información, incluidos los aportes y el responsable. No hay campos reservados.
+- Ciudadano y usuario interno ven la misma información de cooperación, incluidos los aportes. El campo público de responsable muestra «Enlace distrital». La auditoría conserva la cuenta que registró la operación.
 - Los textos libres de la base real pueden mencionar personas. Los datos mock no deben hacerlo.

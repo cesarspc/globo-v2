@@ -1,5 +1,6 @@
 package globo.interno;
 
+import globo.seguridad.TextoPublicable;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -56,6 +57,10 @@ public class ValidadorDeInteraccion {
 
     List<String> validar(NuevaInteraccion n) {
         List<String> errores = new ArrayList<>();
+        if (TextoPublicable.incluyeIdentificadores(n.nombre(), n.descripcion(), n.comentarios(),
+                n.aporteNoMonetarioAliado(), n.aporteNoMonetarioEntidad())) {
+            errores.add(TextoPublicable.MENSAJE);
+        }
         if (n.nombre() == null || n.nombre().isBlank()) {
             errores.add("El nombre es obligatorio");
         }

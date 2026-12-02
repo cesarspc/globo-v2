@@ -29,6 +29,17 @@ class EvidenciaInteracciones {
     private static final Pattern CUENTA = Pattern.compile("\\b(cuant[oa]s?|numero de|cantidad de|conteo|total de)\\b");
     private static final Pattern RECURSOS = Pattern.compile("\\b(recursos|dinero|presupuesto|monto|inversion|pesos|movilizo|aportes|cop)\\b");
     private static final Pattern COMPARA = Pattern.compile("\\b(compara\\w*|comparacion|versus|vs)\\b");
+    private static final Pattern PREGUNTA_PAISES = Pattern.compile("\\b(?:que|cuales?|cuantos?)\\s+paises?\\b");
+    private static final Pattern EUROPA = Pattern.compile("\\b(?:europa|europe[oa]s?)\\b");
+    private static final Set<String> PAISES_EUROPEOS = Set.of(
+            "ALBANIA", "ALEMANIA", "ANDORRA", "AUSTRIA", "BELGICA", "BIELORRUSIA",
+            "BOSNIA Y HERZEGOVINA", "BULGARIA", "CHEQUIA", "CHIPRE", "CROACIA", "DINAMARCA",
+            "ESLOVAQUIA", "ESLOVENIA", "ESPANA", "ESTONIA", "FINLANDIA", "FRANCIA", "GRECIA",
+            "HUNGRIA", "IRLANDA", "ISLANDIA", "ITALIA", "KOSOVO", "LETONIA", "LIECHTENSTEIN",
+            "LITUANIA", "LUXEMBURGO", "MACEDONIA DEL NORTE", "MALTA", "MOLDAVIA", "MONACO",
+            "MONTENEGRO", "NORUEGA", "PAISES BAJOS", "POLONIA", "PORTUGAL", "REINO UNIDO",
+            "REPUBLICA CHECA", "RUMANIA", "RUSIA", "SAN MARINO", "SERBIA", "SUECIA", "SUIZA",
+            "UCRANIA", "UNION EUROPEA", "VATICANO");
     private static final Set<String> COMUNES = Set.of(
             "para", "como", "cuales", "cual", "quiero", "dime", "muestra", "puede", "puedo",
             "explica", "cuentame", "muestrame", "informacion", "datos", "globo", "bogota", "distrito",
@@ -67,15 +78,22 @@ class EvidenciaInteracciones {
         List<Integer> anios = codigos.isEmpty()
                 ? ANIO.matcher(normal).results().map(r -> Integer.valueOf(r.group())).distinct().limit(5).sorted().toList()
                 : List.of();
+        boolean europa = EUROPA.matcher(normal).find();
         List<String> paises = jdbc.sql("SELECT DISTINCT nacionalidad FROM aliado ORDER BY nacionalidad")
                 .query(String.class).list().stream()
-                .filter(pais -> contieneFrase(normal, normalizar(pais))).limit(4).toList();
+                .filter(pais -> contieneFrase(normal, normalizar(pais))
+                        || europa && PAISES_EUROPEOS.contains(normalizar(pais).toUpperCase(Locale.ROOT)))
+                .limit(europa ? PAISES_EUROPEOS.size() : 4).toList();
+        if (europa && paises.isEmpty()) {
+            return new Evidencia("GLOBO: no hay aliados con nacionalidad europea en el catálogo.", List.of(), true);
+        }
         String sinPaises = normal;
         for (String pais : paises) {
             sinPaises = sinPaises.replace(normalizar(pais), " ");
         }
         List<String> terminos = Pattern.compile("[a-z]{4,}").matcher(sinPaises).results().map(r -> r.group())
-                .filter(palabra -> !COMUNES.contains(palabra) && !palabra.startsWith("compar"))
+                .filter(palabra -> !COMUNES.contains(palabra) && !palabra.startsWith("compar")
+                        && !palabra.matches("europa|europe[oa]s?|paises?|relacion\\w*|colabor\\w*|vincul\\w*|trabaja\\w*|coopera\\w*"))
                 .map(palabra -> palabra.length() > 5 && palabra.endsWith("s")
                         ? palabra.substring(0, palabra.length() - 1) : palabra)
                 .distinct().limit(6).toList();
@@ -93,12 +111,34 @@ class EvidenciaInteracciones {
         if (cuenta || suma || compara) {
             return agregar(filtros, normal, suma, compara);
         }
+        if (PREGUNTA_PAISES.matcher(normal).find()) {
+            return enumerarPaises(filtros);
+        }
         if (codigos.isEmpty() && anios.isEmpty() && paises.isEmpty() && estado == null
                 && terminos.isEmpty() && !convocatoria
                 && !normal.matches(".*\\b(interacciones|proyectos)\\b.*")) {
             return new Evidencia("Sin una referencia concreta de GLOBO.", List.of(), false);
         }
         return recuperar(filtros);
+    }
+
+    private Evidencia enumerarPaises(Filtros filtros) {
+        var parametros = new LinkedHashMap<String, Object>();
+        String condicion = condiciones(filtros, parametros, false);
+        String sql = "SELECT DISTINCT a.nacionalidad FROM interaccion i"
+                + " JOIN interaccion_aliado ia ON ia.interaccion_id=i.id JOIN aliado a ON a.id=ia.aliado_id"
+                + condicion + (condicion.isEmpty() ? " WHERE " : " AND ")
+                + "a.nacionalidad NOT IN ('ORGANISMO NO ESTATAL','UNION EUROPEA')"
+                + limitarNacionalidades(filtros)
+                + " ORDER BY a.nacionalidad";
+        List<String> paises = jdbc.sql(sql).params(parametros).query(String.class).list();
+        return new Evidencia("GLOBO. Países de aliados con interacciones: " + paises.size()
+                + ". " + alcance(filtros) + ". " + String.join(", ", paises.stream().limit(20).toList())
+                + (paises.size() > 20 ? ". Lista parcial, total calculado arriba." : ""), List.of(), true);
+    }
+
+    private static String limitarNacionalidades(Filtros filtros) {
+        return filtros.paises.isEmpty() || !filtros.codigos.isEmpty() ? "" : " AND a.nacionalidad IN (:paises)";
     }
 
     private Evidencia agregar(Filtros filtros, String pregunta, boolean suma, boolean compara) {
@@ -134,6 +174,7 @@ class EvidenciaInteracciones {
                 var parametros = new LinkedHashMap<String, Object>();
                 String sql = "SELECT " + expresion + " FROM interaccion i" + enlaces
                         + condiciones(alcance, parametros, true);
+                if (enlaces.contains("JOIN aliado a")) sql += limitarNacionalidades(alcance);
                 BigDecimal resultado = jdbc.sql(sql).params(parametros).query((rs, n) -> rs.getBigDecimal(1))
                         .optional().orElse(null);
                 contexto.append(alcance(alcance)).append(" = ")

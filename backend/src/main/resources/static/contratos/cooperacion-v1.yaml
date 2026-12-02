@@ -1,0 +1,81 @@
+openapi: 3.0.3
+info:
+  title: Consulta de cooperación de Bogotá
+  version: 1.0.0
+  description: Indicadores del catálogo y antecedentes para sustentar una conversación de cooperación.
+servers:
+  - url: /
+paths:
+  /api/indicadores:
+    get:
+      operationId: consultarIndicadores
+      responses:
+        '200':
+          description: Cifras del catálogo al consultar. Los recursos se expresan en COP.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [totalInteracciones, interaccionesVigentes, aliados, entidades, recursosMovilizados]
+                properties:
+                  totalInteracciones: {type: integer}
+                  interaccionesVigentes: {type: integer}
+                  aliados: {type: integer}
+                  entidades: {type: integer}
+                  recursosMovilizados: {type: number}
+  /api/interno/ruta-cooperacion:
+    get:
+      operationId: identificarAliados
+      security:
+        - sesionInstitucional: []
+      parameters:
+        - name: ods
+          in: query
+          description: Número del Objetivo de Desarrollo Sostenible.
+          schema: {type: integer, minimum: 1, maximum: 17, default: 3}
+      responses:
+        '401':
+          description: Se requiere una sesión institucional.
+        '400':
+          description: El identificador debe ser un número entero del 1 al 17.
+        '200':
+          description: Hasta tres aliados por volumen y recencia. Una lista vacía indica evidencia insuficiente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [objetivos, objetivo, aliados]
+                properties:
+                  objetivos:
+                    type: array
+                    items: {type: string}
+                  objetivo: {type: string}
+                  aliados:
+                    type: array
+                    maxItems: 3
+                    items:
+                      type: object
+                      required: [nombre, pais, antecedentes, evidencias]
+                      properties:
+                        nombre: {type: string}
+                        pais: {type: string}
+                        antecedentes: {type: integer, minimum: 1}
+                        evidencias:
+                          type: array
+                          minItems: 1
+                          maxItems: 2
+                          items:
+                            type: object
+                            required: [codigo, nombre, inicio, entidad, estado]
+                            properties:
+                              codigo: {type: string, pattern: '^[0-9]{4}-[0-9]{4}$'}
+                              nombre: {type: string}
+                              inicio: {type: string, format: date}
+                              entidad: {type: string}
+                              estado: {type: string, enum: [VIGENTE, TERMINADO]}
+components:
+  securitySchemes:
+    sesionInstitucional:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

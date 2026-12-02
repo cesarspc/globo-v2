@@ -1,5 +1,6 @@
 package globo.interno;
 
+import globo.seguridad.Auditoria;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Types;
@@ -18,9 +19,12 @@ public class RegistroDeInteracciones {
     private final JdbcClient jdbc;
     private final TasasDeCambio tasas;
 
-    RegistroDeInteracciones(JdbcClient jdbc, TasasDeCambio tasas) {
+    private final Auditoria auditoria;
+
+    RegistroDeInteracciones(JdbcClient jdbc, TasasDeCambio tasas, Auditoria auditoria) {
         this.jdbc = jdbc;
         this.tasas = tasas;
+        this.auditoria = auditoria;
     }
 
     public List<Referencia> aliados() {
@@ -95,6 +99,7 @@ public class RegistroDeInteracciones {
                 nueva.aliadoId(), nueva.aliadoDosId(), nueva.aliadoTresId());
         vincular("interaccion_entidad", "entidad_id", codigo,
                 nueva.entidadId(), nueva.entidadDosId(), nueva.entidadTresId());
+        auditoria.registrar(nombreDeUsuario, "INTERACCION", codigo);
         return codigo;
     }
 

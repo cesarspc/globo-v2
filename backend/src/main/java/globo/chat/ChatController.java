@@ -36,7 +36,7 @@ class ChatController {
     private static final Logger LOG = LoggerFactory.getLogger(ChatController.class);
     private static final int MAX_PREGUNTA = 480;
     private static final Pattern PETICION_WEB = Pattern.compile(
-            "^[¿¡\\s]*(?:(?:por favor|puedes|podrias|quiero que)\\s+)?"
+            "\\b"
                     + "(?:busca(?:r)?|busques|busqueda|consulta(?:r)?|investiga(?:r)?)\\s+"
                     + "(?:en\\s+)?(?:la\\s+)?(?:web|internet|en linea)\\b");
     private static final Pattern SIN_WEB = Pattern.compile(
@@ -47,9 +47,15 @@ class ChatController {
             "\\b(?:noticias?|actualidad|sitio (?:web|oficial)|pagina (?:web|oficial)|enlace oficial|"
                     + "quien (?:es|dirige|preside)|presidente actual|alcalde actual|direccion actual|"
                     + "datos de contacto|telefono oficial|correo oficial|anuncios recientes|"
-                    + "novedades recientes|horario actual|resultados de hoy)\\b");
+                    + "novedades recientes|horario actual|resultados de hoy|premios?|gano|"
+                    + "convocatorias? (?:abiertas?|internacionales?|actuales?)|"
+                    + "oportunidades? (?:actuales?|internacionales?|de cooperacion)|"
+                    + "(?:buenas practicas|referentes|ejemplos) .{0,55}(?:otros paises|otras ciudades|del mundo)|"
+                    + "que (?:esta haciendo|hizo|han hecho)\\s+(?!bogota\\b)|"
+                    + "(?:financia|financian|financiacion) .{0,35}(?:proyectos?|cooperacion))\\b");
     private static final Pattern CALCULO_NO_VERIFICADO = Pattern.compile("%|\\b(?:total(?:es)?|suma[ns]?|saldo|por ciento)\\b");
-    private static final Pattern SEGUIMIENTO = Pattern.compile("^[¿\\s]*(?:y\\b|tambien\\b|ahora\\b)");
+    private static final Pattern SEGUIMIENTO = Pattern.compile(
+            "^[¿\\s]*(?:(?:y|tambien|ahora)\\s+(?:en|para|con)\\b|(?:en|para)\\s+20\\d{2}\\b)");
     private static final Pattern ANIO = Pattern.compile("\\b20\\d{2}\\b(?!-\\d{4}\\b)");
 
     private final EvidenciaInteracciones datos;

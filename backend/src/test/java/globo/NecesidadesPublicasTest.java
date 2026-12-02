@@ -21,6 +21,9 @@ class NecesidadesPublicasTest {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    org.springframework.jdbc.core.simple.JdbcClient jdbc;
+
     @Test
     @Transactional
     void unaPublicacionApareceDeInmediatoEnLaConsultaSinSesion() throws Exception {
@@ -41,6 +44,11 @@ class NecesidadesPublicasTest {
                 .andExpect(jsonPath("$[0].titulo").value("Intercambio sobre movilidad"))
                 .andExpect(jsonPath("$[0].descripcion").value("Buscamos asistencia técnica para rutas seguras."))
                 .andExpect(jsonPath("$[0].contacto").value("cooperacion@example.org"));
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                SELECT COUNT(*) FROM auditoria_cambio c JOIN necesidad_distrital n
+                ON c.referencia=CAST(n.id AS VARCHAR(100))
+                WHERE c.recurso='NECESIDAD' AND c.actor='servidor.demo' AND n.titulo=:titulo
+                """).param("titulo", "Intercambio sobre movilidad").query(Integer.class).single()).isOne();
     }
 
     @Test
@@ -51,6 +59,18 @@ class NecesidadesPublicasTest {
                                 {"titulo":"Movilidad","descripcion":"Buscamos asistencia técnica."}
                                 """))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @Transactional
+    void rechazaIdentificadoresEnLaNarracionAntesDePublicar() throws Exception {
+        mvc.perform(post("/api/interno/necesidades").header("Authorization", token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"titulo":"Movilidad","descripcion":"Contacte a alguien@example.org"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value(globo.seguridad.TextoPublicable.MENSAJE));
     }
 
     @Test

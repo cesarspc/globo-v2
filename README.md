@@ -3,6 +3,7 @@
 Prototipo del Reto 2 del Hackathon de Innovación Bogotá 2026. Contexto, decisiones y stack en [CLAUDE.md](CLAUDE.md).
 
 ## Requisitos
+- El [diagnóstico del reto y el recorrido para el pitch](docs/RETO-2.md) contrastan el prototipo con la ficha oficial.
 - Docker con Docker Compose. No hace falta instalar Java, Maven ni Node.
 
 ## Usuario de prueba (área interna)
@@ -18,6 +19,7 @@ docker compose up --build
 - Portal: http://localhost:4200
 - API: http://localhost:8080/api/interacciones
 - Área interna: http://localhost:4200/login
+- Resumen diario y Ruta de cooperación: desde el panel interno en http://localhost:4200/interno
 - La primera vez tarda varios minutos: descarga imágenes y dependencias.
 
 ## Cómo correr las pruebas
@@ -27,9 +29,25 @@ docker compose run --rm pruebas-frontend    # Vitest
 ```
 La base de datos debe estar arriba (`docker compose up -d db`) para las pruebas del backend.
 
+## Operación y recuperación
+
+La cuenta de prueba requiere `GLOBO_ACCESO_DEMO=true` en el entorno local. Para un despliegue con datos institucionales, usa `false`, configura un `JWT_SECRET` aleatorio de al menos 32 bytes y provisiona cuentas nominales con contraseña BCrypt en la tabla `usuario`. Configura también credenciales propias de PostgreSQL, HTTPS en el ingreso y el secreto independiente del MCP.
+
+El backend sirve el contrato OpenAPI en `/contratos/cooperacion-v1.yaml`. Describe los indicadores públicos y la Ruta de cooperación, que requiere sesión institucional. Los códigos de evidencia llevan al catálogo público en `/interacciones?texto=AAAA-NNNN`.
+
+Desde la raíz, con Python 3 y PostgreSQL de Compose activo, ejecuta:
+
+```sh
+python herramientas/respaldo.py guardar /ruta/privada/globo.dump
+python herramientas/respaldo.py verificar /ruta/privada/globo.dump
+python herramientas/respaldo.py recuperar /ruta/privada/globo.dump
+```
+
+Usa un nombre nuevo para cada copia. `verificar` restaura en una base temporal, comprueba las tablas y la elimina. `recuperar` conserva una base nueva e imprime su nombre. Tras una incidencia, verifica la copia, recupera en el servidor de destino, configura `GLOBO_BASE_ACTIVA` con ese nombre y ejecuta `docker compose up -d backend`. Comprueba el inicio de sesión y los indicadores antes de redirigir tráfico. Mantén el archivo cifrado fuera del servidor con acceso restringido. La copia incluye cuentas con hash y auditoría. La frecuencia y retención de las copias deben acordarse con OTIC.
+
 ## Chat de GLOBO
 
-El botón «Pregúntale a GLOBO» está disponible en el portal ciudadano y en el área interna. Ambos accesos consultan las mismas interacciones públicas. El backend habilita la búsqueda web cuando la pregunta pide información externa o actual y muestra sus fuentes por separado.
+«Pregúntale a GLOBO» está disponible durante la sesión institucional. Sin sesión aparece en Interacciones, Mis convenios, Reportes y Reportes publicados. Ambos accesos consultan las mismas interacciones públicas. El backend calcula cifras de países y aliados con el catálogo, activa la búsqueda web para información externa o actual y muestra sus fuentes por separado.
 
 Para habilitar las respuestas en vivo, guarda tu clave de Claude en `ANTHROPIC_API_KEY` en el `.env` local y vuelve a crear el contenedor de backend. Las pruebas automatizadas usan respuestas simuladas y funcionan sin la clave.
 

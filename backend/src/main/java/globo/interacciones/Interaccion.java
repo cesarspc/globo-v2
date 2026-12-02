@@ -24,7 +24,10 @@ public class Interaccion {
     private Integer id;
     private String codigo;
     private LocalDate fechaRegistro;
-    private String responsable;
+    @com.fasterxml.jackson.annotation.JsonProperty("responsable")
+    public String responsablePublico() {
+        return "Enlace distrital";
+    }
     @Convert(converter = NumericBooleanConverter.class)
     private Boolean acompanamientoCdri;
     private String tipoAccion;

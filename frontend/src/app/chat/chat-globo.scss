@@ -180,7 +180,9 @@ button:disabled { opacity: .65; cursor: default; }
   font-size: .82rem;
   font-weight: 800;
 }
-.opciones-chat { text-align: right; }
+.opciones-chat { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; }
+.opciones-chat button { min-height: 36px; padding-inline: 0; }
+.opciones-chat .nota-historial { flex-basis: 100%; margin: 0; text-align: left; line-height: 1.35; }
 
 .nota-historial {
   font-size: 0.78rem;
