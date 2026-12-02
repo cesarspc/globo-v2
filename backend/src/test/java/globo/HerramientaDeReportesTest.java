@@ -42,7 +42,8 @@ class HerramientaDeReportesTest {
         assertThat(esquema.get("required")).isEqualTo(List.of("agrupacion", "medida"));
         assertThat(esquema.get("additionalProperties")).isEqualTo(false);
         Map<String, Map<String, Object>> propiedades = (Map<String, Map<String, Object>>) esquema.get("properties");
-        assertThat(propiedades).containsOnlyKeys("agrupacion", "cruce", "medida", "anio", "estado", "entidad", "pais");
+        assertThat(propiedades).containsOnlyKeys("agrupacion", "cruce", "medida", "anio", "estado", "entidad", "pais", "grafica");
+        assertThat(propiedades.get("grafica").get("enum")).isEqualTo(List.of("auto", "barras", "barras-horizontales", "lineas", "rosca"));
         assertThat(propiedades.get("agrupacion").get("enum")).isEqualTo(List.of("anio", "administracion", "estado",
                 "tipoColaboracion", "tipoAccion", "entidad", "sector", "pais", "ods"));
         assertThat(propiedades.get("medida").get("enum")).isEqualTo(List.of("interacciones", "valorTotal"));
@@ -58,7 +59,7 @@ class HerramientaDeReportesTest {
 
     @Test
     void alEjecutarlaDevuelveLasMismasCifrasQueLaPaginaYElEnlaceAlReporte() {
-        Resultado resultado = herramienta.ejecutar(Map.of("agrupacion", "estado", "medida", "interacciones"));
+        Resultado resultado = herramienta.ejecutar(Map.of("agrupacion", "estado", "medida", "interacciones", "grafica", "rosca"));
 
         assertThat(resultado.esError()).isFalse();
         Reporte reporte = (Reporte) resultado.contenido();
@@ -69,7 +70,8 @@ class HerramientaDeReportesTest {
                 new Fila("VIGENTE", List.of(BigDecimal.valueOf(16))),
                 new Fila("PROPUESTA APLICACION REU INTRODUCCION", List.of(BigDecimal.valueOf(6))),
                 new Fila("NO ACEPTADO", List.of(BigDecimal.valueOf(4))));
-        assertThat(reporte.enlace()).isEqualTo("/reportes?agrupacion=estado&medida=interacciones");
+        assertThat(reporte.grafica()).isEqualTo("rosca");
+        assertThat(reporte.enlace()).isEqualTo("/reportes?agrupacion=estado&medida=interacciones&grafica=rosca");
     }
 
     @Test

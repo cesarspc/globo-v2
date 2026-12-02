@@ -1,0 +1,139 @@
+<div class="chat-globo" (focusout)="alSalir($event)" (keydown.escape)="abierto() && cerrar()">
+  @if (abierto()) {
+    <section class="panel-chat" aria-labelledby="titulo-chat-globo">
+      <header class="cabecera-chat">
+        <div>
+          <h2 id="titulo-chat-globo">Pregúntale a GLOBO</h2>
+          <p>Asistente de cooperación internacional</p>
+        </div>
+        <button type="button" class="cerrar-chat" aria-label="Minimizar chat" (click)="cerrar()">
+          <span aria-hidden="true"></span>
+        </button>
+      </header>
+
+      <div class="conversacion" #conversacion role="log" aria-label="Conversación">
+        @if (!turnos().length) {
+          <div class="bienvenida-chat">
+            <p><strong>¿Qué quieres saber de Bogotá en el mundo?</strong></p>
+            <p>Consulta proyectos, cifras y reportes de cooperación de Bogotá.</p>
+            <ul>
+              @for (ejemplo of ejemplos; track ejemplo) {
+                <li><button type="button" (click)="enviar(undefined, ejemplo)">{{ ejemplo }}</button></li>
+              }
+            </ul>
+          </div>
+        }
+        @for (turno of turnos(); track $index; let indice = $index) {
+          <div class="turno">
+            <p class="pregunta-chat">
+              <strong>Tú</strong>
+              {{ turno.consulta.pregunta }}
+            </p>
+            @if (turno.respuesta; as respuesta) {
+              <div class="respuesta-chat">
+                <strong>GLOBO</strong>
+                @if (respuesta.introduccion) {
+                  <p class="texto-respuesta">{{ respuesta.introduccion }}</p>
+                }
+                @if (respuesta.reporte; as reporte) {
+                  <figure class="reporte-en-chat">
+                    <figcaption>
+                      <strong>{{ reporte.titulo }}</strong>
+                      <span>
+                        @if (reporte.origen === 'publicado') {
+                          Publicado el {{ reporte.fecha | date:'dd/MM/yyyy' }}
+                        } @else {
+                          Vista previa · {{ reporte.medida }}
+                        }
+                      </span>
+                    </figcaption>
+                    @if (reporte.avisoGrafica) {
+                      <p class="nota-chat">{{ reporte.avisoGrafica }}</p>
+                    }
+                    @if (reporte.grafica; as tipo) {
+                      <app-grafica-de-reporte [datos]="reporte" [tipo]="tipo" [titulo]="reporte.titulo"
+                        [medida]="reporte.medida" [compacta]="true" />
+                    }
+                    <app-tabla-de-reporte [datos]="reporte" [etiqueta]="reporte.titulo" />
+                    @if (reporte.totalFilas > reporte.filas.length || reporte.totalColumnas > reporte.columnas.length) {
+                      <p class="nota-chat">Se muestran {{ reporte.filas.length }} de {{ reporte.totalFilas }} filas
+                        y {{ reporte.columnas.length }} de {{ reporte.totalColumnas }} columnas de cifras.</p>
+                    }
+                    <a class="accion-chat enlace-reporte-chat" [routerLink]="destino(reporte.enlace)" (click)="cerrar()">
+                      Abrir reporte completo
+                    </a>
+                  </figure>
+                }
+                @if (respuesta.texto) {
+                  <p class="texto-respuesta">{{ respuesta.texto }}</p>
+                }
+                @if (respuesta.reportes?.length) {
+                  <ul class="referencias-reportes">
+                    @for (reporte of respuesta.reportes; track reporte.enlace) {
+                      <li><a class="accion-chat enlace-reporte-chat" [routerLink]="destino(reporte.enlace)"
+                        (click)="cerrar()">{{ reporte.titulo }}</a></li>
+                    }
+                  </ul>
+                }
+                @if (respuesta.incompleta) {
+                  <p class="nota-chat">La respuesta se cortó. Prueba una pregunta más específica.</p>
+                }
+                @if (respuesta.fuentesGlobo.length) {
+                  <details class="fuentes-chat">
+                    <summary>Registros consultados en GLOBO</summary>
+                    <ul>
+                      @for (fuente of respuesta.fuentesGlobo; track fuente.codigo) {
+                        <li><a routerLink="/interacciones" [queryParams]="{ texto: fuente.codigo }" (click)="cerrar()">
+                          {{ fuente.codigo }} · {{ fuente.titulo }}
+                        </a></li>
+                      }
+                    </ul>
+                  </details>
+                }
+                @if (respuesta.fuentesWeb.length) {
+                  <details class="fuentes-chat" open>
+                    <summary>Fuentes web externas</summary>
+                    <ul>
+                      @for (fuente of respuesta.fuentesWeb; track fuente.url) {
+                        <li><a [href]="fuente.url" target="_blank" rel="noopener noreferrer">{{ fuente.titulo || fuente.url }}</a></li>
+                      }
+                    </ul>
+                  </details>
+                }
+              </div>
+            } @else if (turno.error; as error) {
+              <div class="respuesta-chat error-chat">
+                <p role="alert">{{ error }}</p>
+                <button type="button" class="accion-chat" [disabled]="ocupado()" (click)="reintentar(indice, turno.consulta)">
+                  Reintentar
+                </button>
+              </div>
+            } @else {
+              <p class="espera-chat" role="status">{{ turno.etapa }}</p>
+            }
+          </div>
+        }
+      </div>
+
+      <form class="formulario-chat" (submit)="enviar($event)">
+        <label for="consulta-chat-globo">Tu pregunta</label>
+        <div class="entrada-chat">
+          <textarea id="consulta-chat-globo" #campo rows="2" maxlength="480" [value]="texto()"
+            (input)="texto.set(campo.value)" (keydown)="atajo($event)"
+            placeholder="Ej. ¿Qué proyectos hay de movilidad?"></textarea>
+          <button class="enviar-chat" type="submit" [disabled]="ocupado() || !texto().trim()">Enviar</button>
+        </div>
+        <div class="opciones-chat">
+          @if (turnos().length) {
+            <button type="button" class="reiniciar-chat" [disabled]="ocupado()" (click)="reiniciar()">Nueva conversación</button>
+          }
+        </div>
+      </form>
+    </section>
+  } @else {
+    <button type="button" class="lanzador-chat" #lanzador (click)="abrir()" aria-label="Abrir Pregúntale a GLOBO">
+      <span class="simbolo-chat" aria-hidden="true"></span>
+      <span>Pregúntale a GLOBO</span>
+    </button>
+  }
+</div>

@@ -12,6 +12,7 @@ export const unicosOrdenados = (valores: string[]): string[] =>
 export abstract class ListaConFiltros<T> {
   private readonly http = inject(HttpClient);
   private readonly filtros: Record<string, string> = {};
+  private ultimaPeticion = 0;
 
   protected readonly filas = signal<T[]>([]);
   /** Verdadero cuando el servidor ya respondió a la última petición; sirve para no mostrar "sin resultados" mientras carga. */
@@ -42,14 +43,19 @@ export abstract class ListaConFiltros<T> {
   protected abstract calcularOpciones(datos: T[]): void;
 
   private cargar(esCargaInicial: boolean, textoInicial = ''): void {
+    const peticion = ++this.ultimaPeticion;
     this.cargado.set(false);
     this.http.get<T[]>(this.url, { params: this.filtros }).subscribe((datos) => {
-      this.filas.set(datos);
-      this.cargado.set(true);
       if (esCargaInicial) {
         this.calcularOpciones(datos);
-        if (textoInicial) this.filtrar('texto', textoInicial);
       }
+      if (peticion !== this.ultimaPeticion) return;
+      if (esCargaInicial && textoInicial) {
+        this.filtrar('texto', textoInicial);
+        return;
+      }
+      this.filas.set(datos);
+      this.cargado.set(true);
     });
   }
 }

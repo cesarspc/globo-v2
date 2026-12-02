@@ -56,6 +56,10 @@ public class HerramientaDeReportes {
                 "description", "Opcional. Solo las interacciones en las que participa esa entidad distrital."));
         propiedades.put("pais", Map.of("type", "string", "enum", opciones.paises(),
                 "description", "Opcional. Solo las interacciones con al menos un aliado de ese país u organismo."));
+        propiedades.put("grafica", Map.of("type", "string", "enum", opciones.graficas().stream()
+                .map(ServicioDeReportes.Opcion::clave).toList(), "description",
+                "Opcional. Líneas para año o administración. Rosca para hasta ocho grupos exclusivos, sin cruce. "
+                        + "El resultado indica el tipo efectivo y avisa si se necesitan barras."));
 
         Map<String, Object> esquema = new LinkedHashMap<>();
         esquema.put("type", "object");
@@ -99,7 +103,8 @@ public class HerramientaDeReportes {
         }
         try {
             return new Resultado(false, servicio.armar(new Peticion(agrupacion, texto(entrada.get("cruce")), medida,
-                    anio, texto(entrada.get("estado")), texto(entrada.get("entidad")), texto(entrada.get("pais")))));
+                    anio, texto(entrada.get("estado")), texto(entrada.get("entidad")), texto(entrada.get("pais")),
+                    texto(entrada.get("grafica")))));
         } catch (ReporteInvalido invalido) {
             return new Resultado(true, Map.of("errores", invalido.errores()));
         }

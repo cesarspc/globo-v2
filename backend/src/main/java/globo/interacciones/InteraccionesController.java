@@ -35,6 +35,7 @@ public class InteraccionesController {
             filtro = filtro.and((i, consulta, cb) -> {
                 consulta.distinct(true);
                 return cb.or(
+                        cb.like(cb.lower(i.get("codigo")), patron, escape),
                         cb.like(cb.lower(i.get("nombre")), patron, escape),
                         cb.like(cb.lower(i.get("descripcion")), patron, escape),
                         cb.like(cb.lower(i.get("comentarios")), patron, escape),

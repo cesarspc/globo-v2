@@ -121,15 +121,28 @@
     </section>
   }
 
-  <section class="grafica resultado-reporte" [hidden]="!grafica()" aria-live="polite">
-    @if (grafica(); as g) {
-      <h2 class="titulo-grafica">{{ g.titulo }}</h2>
-    }
-    <div class="lienzo-grafica" [style.height.px]="altoGrafica()">
-      <canvas #lienzo role="img" [attr.aria-label]="(grafica()?.titulo ?? '') + '. Las cifras están en la tabla.'"></canvas>
-    </div>
-    @if (reporte(); as r) {
-      <div class="tabla">
+  @if (!error() && reporte(); as r) {
+    @if (r.filas.length) {
+    <section class="grafica resultado-reporte" aria-labelledby="titulo-grafica-reporte">
+      <div class="cabecera-grafica-reporte">
+        <h2 class="titulo-grafica" id="titulo-grafica-reporte">{{ tituloGrafica() }}</h2>
+        @if (opciones(); as o) {
+          <mat-form-field>
+            <mat-label>Tipo de gráfica</mat-label>
+            <select matNativeControl name="grafica" #grafica (change)="elegir('grafica', grafica.value === 'auto' ? '' : grafica.value)">
+              @for (opcion of o.graficas; track opcion.clave) {
+                <option [value]="opcion.clave" [selected]="opcion.clave === (eleccion().grafica || 'auto')"
+                  [disabled]="!r.graficasDisponibles.includes(opcion.clave)">{{ opcion.etiqueta }}</option>
+              }
+            </select>
+          </mat-form-field>
+        }
+      </div>
+      @if (r.avisoGrafica) {
+        <p class="aviso-grafica-reporte" role="status">{{ r.avisoGrafica }}</p>
+      }
+      <app-grafica-de-reporte [datos]="r" [tipo]="r.grafica" [titulo]="tituloGrafica()" [medida]="r.medida" />
+      <div class="tabla" role="region" aria-label="Cifras del reporte" tabindex="0">
         <table class="tabla-datos">
           @if (r.cruce) {
             <caption>{{ r.medida }}</caption>
@@ -154,6 +167,7 @@
           </tbody>
         </table>
       </div>
+    </section>
     }
-  </section>
+  }
 </main>

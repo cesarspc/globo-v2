@@ -38,11 +38,11 @@ public class ServicioDeReportes {
     public record Opcion(String clave, String etiqueta) {}
 
     public record Opciones(List<Opcion> agrupaciones, List<Opcion> medidas, List<Integer> anios,
-                           List<String> estados, List<String> entidades, List<String> paises) {}
+                           List<String> estados, List<String> entidades, List<String> paises, List<Opcion> graficas) {}
 
     /** Lo que pide quien arma el reporte. Solo agrupación y medida son obligatorias. */
     public record Peticion(String agrupacion, String cruce, String medida, Integer anio, String estado,
-                           String entidad, String pais) {}
+                           String entidad, String pais, String grafica) {}
 
     /** Una fila del reporte: el grupo y un valor por cada columna. */
     public record Fila(String grupo, List<BigDecimal> valores) {}
@@ -52,7 +52,9 @@ public class ServicioDeReportes {
      * valor de la segunda característica. El enlace abre el mismo reporte en la página de Reportes.
      */
     public record Reporte(String agrupacion, String cruce, String medida, List<String> columnas, List<Fila> filas,
-                          String enlace) {}
+                          String enlace, String grafica, List<String> graficasDisponibles, String avisoGrafica) {}
+
+    record Visualizacion(String tipo, List<String> disponibles, String aviso) {}
 
     /** La petición no se puede armar; trae los motivos en español. */
     public static class ReporteInvalido extends RuntimeException {
@@ -69,6 +71,10 @@ public class ServicioDeReportes {
     }
 
     static final String SIN_DATO = "Sin dato";
+    static final List<Opcion> GRAFICAS = List.of(new Opcion("auto", "Automática"), new Opcion("barras", "Barras verticales"),
+            new Opcion("barras-horizontales", "Barras horizontales"), new Opcion("lineas", "Líneas"),
+            new Opcion("rosca", "Rosca"));
+    public static final int MAX_CATEGORIAS_ROSCA = 8;
 
     static final List<Administracion> ADMINISTRACIONES = List.of(
             new Administracion("2016-2019", 2016, 2019),
@@ -140,7 +146,8 @@ public class ServicioDeReportes {
                 anios,
                 distintos("SELECT DISTINCT estado FROM interaccion"),
                 distintos("SELECT DISTINCT e.nombre FROM entidad e JOIN interaccion_entidad ie ON ie.entidad_id = e.id"),
-                distintos("SELECT DISTINCT a.nacionalidad FROM aliado a JOIN interaccion_aliado ia ON ia.aliado_id = a.id"));
+                distintos("SELECT DISTINCT a.nacionalidad FROM aliado a JOIN interaccion_aliado ia ON ia.aliado_id = a.id"),
+                GRAFICAS);
     }
 
     public Reporte armar(Peticion peticion) {
@@ -160,6 +167,10 @@ public class ServicioDeReportes {
         }
         if (medida == null) {
             errores.add("La medida «" + peticion.medida() + "» no existe.");
+        }
+        if (peticion.grafica() != null && !peticion.grafica().isBlank()
+                && buscar(GRAFICAS, Opcion::clave, peticion.grafica()) == null) {
+            errores.add("El tipo de gráfica «" + peticion.grafica() + "» no existe.");
         }
         if (!errores.isEmpty()) {
             throw new ReporteInvalido(errores);
@@ -186,8 +197,32 @@ public class ServicioDeReportes {
                         g -> total(tabla.get(g)))))
                 .toList();
 
+        Visualizacion visualizacion = visualizar(peticion, filas);
         return new Reporte(agrupacion.etiqueta(), cruce == null ? null : cruce.etiqueta(), medida.etiqueta(),
-                columnasOrdenadas, filas, enlace(peticion));
+                columnasOrdenadas, filas, enlace(peticion), visualizacion.tipo(), visualizacion.disponibles(),
+                visualizacion.aviso());
+    }
+
+    static Visualizacion visualizar(Peticion peticion, List<Fila> filas) {
+        Agrupacion agrupacion = buscar(AGRUPACIONES, Agrupacion::clave, peticion.agrupacion());
+        boolean cronologica = agrupacion != null && agrupacion.cronologica();
+        String automatica = cronologica ? "barras" : "barras-horizontales";
+        var disponibles = new ArrayList<>(List.of("auto", "barras", "barras-horizontales"));
+        if (cronologica && filas.stream().anyMatch(fila -> !SIN_DATO.equals(fila.grupo()))) disponibles.add("lineas");
+        boolean sinCruce = peticion.cruce() == null || peticion.cruce().isBlank();
+        if (sinCruce && agrupacion != null && agrupacion.union().isEmpty() && filas.size() <= MAX_CATEGORIAS_ROSCA
+                && filas.stream().anyMatch(fila -> fila.valores().getFirst().signum() > 0)
+                && filas.stream().noneMatch(fila -> fila.valores().getFirst().signum() < 0)) {
+            disponibles.add("rosca");
+        }
+        String pedida = peticion.grafica();
+        if (pedida == null || pedida.isBlank() || pedida.equals("auto")) {
+            return new Visualizacion(automatica, disponibles, null);
+        }
+        if (disponibles.contains(pedida)) return new Visualizacion(pedida, disponibles, null);
+        String aviso = pedida.equals("lineas") ? "Para usar líneas, el reporte necesita datos agrupados por año o administración."
+                : "La rosca requiere hasta ocho categorías que no se superpongan, sin cruce y con valores no negativos que sumen más de cero.";
+        return new Visualizacion(automatica, disponibles, aviso + " Se muestran barras para esta selección.");
     }
 
     private record Celda(String grupo, String columna, BigDecimal valor) {}
@@ -249,6 +284,7 @@ public class ServicioDeReportes {
         if (p.estado() != null) enlace.queryParam("estado", p.estado());
         if (p.entidad() != null) enlace.queryParam("entidad", p.entidad());
         if (p.pais() != null) enlace.queryParam("pais", p.pais());
+        if (p.grafica() != null && !p.grafica().isBlank()) enlace.queryParam("grafica", p.grafica());
         return enlace.encode().build().toUriString();
     }
 

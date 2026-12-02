@@ -58,11 +58,12 @@ public class ReportesController {
                               @RequestParam(required = false) String estado,
                               @RequestParam(required = false) String entidad,
                               @RequestParam(required = false) String pais,
+                              @RequestParam(required = false) String grafica,
                               @RequestParam(required = false) String formato) {
         List<String> errores = new ArrayList<>();
         Reporte reporte = null;
         try {
-            reporte = servicio.armar(new Peticion(agrupacion, cruce, medida, anio, estado, entidad, pais));
+            reporte = servicio.armar(new Peticion(agrupacion, cruce, medida, anio, estado, entidad, pais, grafica));
         } catch (ReporteInvalido invalido) {
             errores.addAll(invalido.errores());
         }

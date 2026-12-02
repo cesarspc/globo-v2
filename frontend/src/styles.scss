@@ -245,6 +245,18 @@ body {
   td { text-align: right; font-variant-numeric: tabular-nums; }
 }
 
+.cabecera-grafica-reporte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+
+  mat-form-field { width: min(100%, 220px); }
+}
+
+.aviso-grafica-reporte { margin: 0 0 12px; color: var(--gris-texto); font-size: 0.9rem; }
+
 .tabla-datos {
   width: 100%;
   margin-top: 8px;
@@ -252,6 +264,7 @@ body {
   border-collapse: collapse;
 
   th, td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--gris-borde); }
+  th[scope='row'] { white-space: normal; overflow-wrap: anywhere; }
   td:last-child, th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 }
 
